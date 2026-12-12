@@ -10,7 +10,8 @@ const SHOP = '123'
 class MemoryKV {
   store = new Map<string, string>()
   ttls = new Map<string, number | undefined>()
-  async get(key: string): Promise<unknown> {
+  // `_type` mirrors KV's get(key, 'json'); this fake always parses JSON.
+  async get(key: string, _type?: 'json'): Promise<unknown> {
     const v = this.store.get(key)
     return v === undefined ? null : JSON.parse(v)
   }

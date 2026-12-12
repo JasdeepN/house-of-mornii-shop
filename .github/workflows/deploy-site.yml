@@ -70,7 +70,7 @@ jobs:
         run: npm run lint
 
       - name: Type-check
-        run: npx tsc -p tsconfig.json --noEmit
+        run: npx tsc -p tsconfig.json --noEmit && npx tsc -p tsconfig.workers.json
 
       - name: Unit tests
         run: npm run test:run

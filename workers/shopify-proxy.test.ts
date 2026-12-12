@@ -169,14 +169,14 @@ describe('runScheduledBackup', () => {
     vi.restoreAllMocks()
   })
 
-  it('writes one R2 key per resource and updates the KV index', async () => {
+  it('snapshots each resource, archives orders, and updates the KV index', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       new Response(
         JSON.stringify({
           data: {
             products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ id: 'p1' }] },
             collections: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ id: 'c1' }] },
-            orders: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ id: 'o1' }] },
+            orders: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
           },
         }),
         { status: 200 }
@@ -200,6 +200,7 @@ describe('runScheduledBackup', () => {
       expect(summary?.counts[resource]).toBe(1)
     }
     expect(r2Put).toHaveBeenCalledTimes(BACKUP_RESOURCES.length)
+    expect(summary?.orders).toMatchObject({ ordersFetched: 0 })
     expect(kvPut).toHaveBeenCalledWith('latest-backup', expect.stringContaining('"keys"'))
 
     // Verify snapshot key shape: backups/<ISO-date>/<resource>.json
@@ -235,6 +236,40 @@ describe('runScheduledBackup', () => {
     const summary = await runScheduledBackup(env)
     expect(summary).toBeNull()
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('backup.failed'))
+  })
+})
+
+describe('runScheduledBackup phases', () => {
+  it('still archives orders when the product snapshot fails, then reports the failure', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const { query } = JSON.parse(String((init as RequestInit).body)) as { query: string }
+      if (query.includes('BackupProducts')) return new Response('nope', { status: 500 })
+      const order = {
+        id: 'gid://shopify/Order/1', name: '#1', createdAt: '2026-12-01T10:00:00Z', processedAt: '2026-12-01T10:00:00Z',
+        updatedAt: '2026-12-01T10:00:00Z', cancelledAt: null, cancelReason: null, test: false, sourceName: 'web',
+        currencyCode: 'CAD', taxesIncluded: false, displayFinancialStatus: 'PAID', displayFulfillmentStatus: 'FULFILLED',
+        discountCodes: [], tags: [], subtotalPriceSet: null, totalDiscountsSet: null,
+        totalShippingPriceSet: { shopMoney: { amount: '0.00', currencyCode: 'CAD' } }, totalTaxSet: null,
+        totalPriceSet: { shopMoney: { amount: '10.00', currencyCode: 'CAD' } },
+        totalRefundedSet: { shopMoney: { amount: '0.00', currencyCode: 'CAD' } },
+        taxLines: [], refunds: [], shippingAddress: null, customer: null,
+        lineItems: { pageInfo: { hasNextPage: false }, nodes: [] },
+      }
+      return new Response(
+        JSON.stringify({ data: { orders: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [order] } } }),
+        { status: 200 },
+      )
+    })
+    const r2Put = vi.fn().mockResolvedValue(undefined)
+    const env = baseEnv({ SHOPIFY_BACKUPS: { put: r2Put }, BACKUP_INDEX: { put: vi.fn() } })
+
+    const summary = await runScheduledBackup(env)
+
+    expect(summary).toBeNull()
+    expect(r2Put).toHaveBeenCalledWith('orders/archive/2026-12.json', expect.stringContaining('#1'), expect.anything())
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/backup\.failed.*"phase":"snapshots"/))
   })
 })
 

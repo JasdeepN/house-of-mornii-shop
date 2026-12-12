@@ -28,7 +28,7 @@ jobs:
         run: npm run lint
 
       - name: Type-check
-        run: npx tsc -p tsconfig.json --noEmit
+        run: npx tsc -p tsconfig.json --noEmit && npx tsc -p tsconfig.workers.json
 
       # src/test/setup.ts stubs the Shopify env, so tests need no secrets.
       # deploy-site.yml builds the site, so there is no build step here.

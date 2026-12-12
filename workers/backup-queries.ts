@@ -9,9 +9,11 @@
 
 export const API_VERSION = '2026-01'
 
-export type BackupResource = 'products' | 'collections' | 'orders'
+// Orders are not snapshotted: workers/order-archive.ts keeps a durable,
+// incremental order archive instead (the Admin API only shows 60 days of orders).
+export type BackupResource = 'products' | 'collections'
 
-export const BACKUP_RESOURCES: BackupResource[] = ['products', 'collections', 'orders']
+export const BACKUP_RESOURCES: BackupResource[] = ['products', 'collections']
 
 /** Default page size for each paginated Admin API request. */
 export const BACKUP_PAGE_SIZE = 100
@@ -67,39 +69,9 @@ export const COLLECTIONS_QUERY = /* GraphQL */ `
   }
 `
 
-export const ORDERS_QUERY = /* GraphQL */ `
-  query BackupOrders($first: Int!, $after: String) {
-    orders(first: $first, after: $after) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-      nodes {
-        id
-        name
-        createdAt
-        updatedAt
-        displayFinancialStatus
-        displayFulfillmentStatus
-        totalPriceSet {
-          shopMoney {
-            amount
-            currencyCode
-          }
-        }
-        customer {
-          id
-          email
-        }
-      }
-    }
-  }
-`
-
 export const BACKUP_QUERIES: Record<BackupResource, string> = {
   products: PRODUCTS_QUERY,
   collections: COLLECTIONS_QUERY,
-  orders: ORDERS_QUERY,
 }
 
 /**
@@ -115,7 +87,7 @@ export interface ConnectionPage<TNode> {
  * Page through an Admin API GraphQL connection for a given resource, calling
  * `fetchPage` for each page and accumulating all nodes.
  *
- * @param resource - one of 'products' | 'collections' | 'orders'
+ * @param resource - one of 'products' | 'collections'
  * @param fetchPage - performs a single paginated GraphQL request and returns
  *                    the raw JSON response body.
  */

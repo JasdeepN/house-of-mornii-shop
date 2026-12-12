@@ -1,0 +1,18 @@
+{
+  // Type-checks the Cloudflare Workers (workers/), which tsconfig.json does not cover.
+  // Run with: npx tsc -p tsconfig.workers.json
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "cloudflare:email": ["./workers/test-stubs/cloudflare-email.ts"]
+    }
+  },
+  "include": ["workers"]
+}
