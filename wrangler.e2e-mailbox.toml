@@ -9,8 +9,8 @@
 # in the dev store.
 #
 # One-time setup:
-#   1. npx wrangler kv namespace create E2E_MAILBOX_CODES
-#      and put the id below (deploy.yml skips this Worker until it is set).
+#   1. KV namespace "e2e-mailbox-codes-dev" (created; id below). deploy.yml
+#      skips this Worker while the id reads SET_ME.
 #   2. Cloudflare dashboard → houseofmornii.com → Email → Email Routing →
 #      Routing rules → Create address: hom-e2e@houseofmornii.com,
 #      action "Send to a Worker", Worker "e2e-mailbox-dev".
@@ -26,7 +26,7 @@ name = "e2e-mailbox-dev"
 
 [[env.dev.kv_namespaces]]
 binding = "CODES"
-id = "SET_ME"
+id = "a137f49c9e2a4670a5e3b1631b8da188"
 
 [env.dev.vars]
 MAILBOX_ADDRESS = "hom-e2e@houseofmornii.com"

@@ -133,7 +133,7 @@ Run it from your own machine. Shopify's sign-in sits behind a Cloudflare bot che
 
 `workers/e2e-mailbox.ts` (dev only) receives mail for `hom-e2e@houseofmornii.com` through Cloudflare Email Routing, keeps only the 6-digit code in its own KV namespace for 10 minutes, and refuses mail for any other address. One-time setup, also listed in `wrangler.e2e-mailbox.toml`:
 
-1. `npx wrangler kv namespace create E2E_MAILBOX_CODES`, and put the id in `wrangler.e2e-mailbox.toml` (CI skips deploying the Worker until then).
+1. KV namespace `e2e-mailbox-codes-dev`, with its id in `wrangler.e2e-mailbox.toml`. Done.
 2. Cloudflare dashboard → houseofmornii.com → Email → Email Routing → Routing rules → create `hom-e2e@houseofmornii.com` with the action "Send to a Worker" → `e2e-mailbox-dev`.
 3. In the dev store's Shopify Admin, change the test Customer's email to `hom-e2e@houseofmornii.com`. It then checks that dev reports a session, writes `E2E_CUSTOMER_SESSION` to `.env.e2e.local`, and with `--github` also stores it as the secret on the `dev` environment (needs `gh` signed in). Without `--github` it only updates the local file.
 
