@@ -21,9 +21,10 @@ this note covers the state, the decisions and the rules agreed with the owner.
 | `7a801de` | CI runs lint, type-check and unit tests before the build, in both workflows. Lint and TS errors fixed. CSP in `public/_headers` tightened. `/_health` is in dev builds only. |
 | `8de1e1f`, `af87aca` | Order archive in `workers/order-archive.ts`: R2 `orders/archive/YYYY-MM.json` plus monthly accounting CSVs in `reports/accounting/`. Snapshots kept 90 days (`BACKUP_RETENTION_DAYS`). Workers type-checked (`tsconfig.workers.json`). System diagrams (`docs/18`) and roadmap (`docs/19`). |
 | `1200bb6` onward | E2E mailbox Worker `workers/e2e-mailbox.ts`. It receives the Shopify sign-in code so `npm run e2e:session` can refresh the test session without anyone's inbox. |
+| Second session (branch `claude/backup-auth-alerts-20261212`) | The backup and catalog-sync Workers had **no secrets on Cloudflare**, so no backup had ever run (both R2 buckets were empty). Shopify no longer issues permanent tokens to new apps, so the Workers now take a Dev Dashboard app's client ID and secret and exchange them for 24-hour tokens (`workers/admin-auth.ts`). `deploy.yml` passes the dev store's "dev-store" app credentials to both dev Workers. A failed backup now emails `ALERT_TO` (`ALERT_EMAIL` binding). `e2e.yml` has a weekly schedule that runs the full suite on dev. |
 
-Baseline after these: 65 test files and 628 tests pass, lint has 0 errors, and both
-type-checks are clean.
+Baseline after these: 66 test files pass, lint has 0 errors, and both type-checks
+are clean.
 
 ## E2E mailbox: state
 
@@ -45,18 +46,39 @@ type-checks are clean.
 
 ## Blockers before production
 
-1. `E2E_CUSTOMER_SESSION` has expired, so the signed-in dev e2e journeys fail.
+1. `E2E_CUSTOMER_SESSION` has expired, so the signed-in dev e2e journeys fail
+   (the dev run of `c396eda` failed only those 4 tests).
    `.github/scripts/require-dev-green.sh` blocks prod until the same tree has a
    green dev "Deploy site" run. Fixed by the mailbox steps above.
 2. `wrangler.customer-session.toml` has production `CLIENT_ID = "SET_ME"`, so
    Customer sign-in would fail on houseofmornii.com.
-3. **`contact@houseofmornii.com` probably cannot receive mail.** The apex MX is
-   the `.invalid` placeholder, and Cloudflare reports the zone's Email Routing as
-   "misconfigured". Production enquiries are sent there. Ask the owner whether
-   Microsoft 365 setup is in progress, or where contact@ should go.
-4. One desktop e2e flake: "signed out › Sign in leads to hosted sign-in page".
-   The Shopify page's email field was not visible, probably the bot check. It
-   passed on phone. Watch it on the next green run.
+3. **Production enquiries cannot be delivered yet, for two reasons.**
+   `contact@houseofmornii.com` has no mailbox (the apex MX is the `.invalid`
+   placeholder; Cloudflare reports Email Routing "misconfigured"). And a
+   `send_email` binding can only send to a verified Email Routing destination
+   address; the account has exactly one (the developer's hotmail), not
+   contact@. Ask the owner where contact@ should go; once it receives mail, add
+   it as a destination address and verify it. Watch the first production deploy
+   of `enquiry-production`: wrangler may refuse the unverified binding.
+4. **Production backup credentials.** The owner creates a Dev Dashboard app with
+   read scopes in the production store's organization and sets
+   `SHOPIFY_ADMIN_CLIENT_ID`/`SHOPIFY_ADMIN_CLIENT_SECRET` on the GitHub
+   environment `production` (docs/08, Credentials). Without them the production
+   deploy warns and the first nightly run emails a `setup` failure.
+5. The desktop e2e flake "signed out › Sign in leads to hosted sign-in page"
+   passed on the `c396eda` run. Keep watching it.
+
+## Check next session
+
+- **First real backup on dev**: the 03:00 UTC run after the dev deploy of this
+  branch. Read `latest-backup` from KV `1ec1c137cb154caba663d2b6e223f3ad` and
+  list `shopify-backups-dev` through the Cloudflare connector. A failure should
+  have emailed the hotmail address. If the "dev-store" app lacks `read_orders`
+  or `read_products`, the email names the error.
+- **Catalog sync on dev** still logs `catalog_sync.missing_prod_credentials`
+  until the owner sets `PROD_CLIENT_ID`/`PROD_CLIENT_SECRET` (roadmap).
+- **Stray Worker** `shopify-automation-worker` (no env suffix) holds copies of
+  the enquiry secrets. Delete it once the owner agrees (roadmap).
 
 See `docs/19-roadmap.md` for the rest (policies, analytics IDs, backup-failure
 alert, `read_all_orders`, weekly scheduled e2e, automated reports).
@@ -64,7 +86,7 @@ alert, `read_all_orders`, weekly scheduled e2e, automated reports).
 ## Session environment notes
 
 - **Cloudflare:** the claude.ai connector "Cloudflare API MCP Server" works and
-  covers the full API (Email Routing included). The `cloudflare` plugin cannot
+  covers the full API (Email Routing, Worker secret names, R2, KV included). The `cloudflare` plugin cannot
   connect from a cloud session because the network proxy blocks
   `mcp.cloudflare.com`.
 - **Unreachable from cloud sessions:** `dev.houseofmornii.com`, `*.myshopify.com`,
@@ -75,5 +97,10 @@ alert, `read_all_orders`, weekly scheduled e2e, automated reports).
 - **Stale branch:** `claude/optimistic-cray-01vqfr` (`d3b7a61`) is an early
   main-based attempt that `dev` supersedes. Do not merge it; delete it when the
   owner agrees. The other `claude/*` branches are already in `dev`.
-- **Shopify:** no Shopify MCP or plugin tools were available. Shopify's official
-  MCP servers (Dev docs, Storefront, Customer Account) cannot edit Admin data anyway.
+- **Shopify:** the `shopify-plugin` skills are installed, but nothing in the
+  session can edit Admin data. The `web-fetch` agent can read shopify.dev and
+  help.shopify.com even though the container cannot.
+- **GitHub:** `gh api` can dispatch workflows from here
+  (`GITHUB_REPOSITORY=JasdeepN/house-of-mornii-shop E2E_TIER=read-only
+  .github/scripts/run-dev-e2e.sh` is a harmless test of the weekly runner).
+  Environment protection rules are not readable through the proxy.

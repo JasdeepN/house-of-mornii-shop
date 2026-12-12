@@ -173,10 +173,12 @@ npx wrangler r2 bucket create shopify-backups-dev
 npx wrangler kv namespace create BACKUP_INDEX --env dev
 # → copy the returned "id" into wrangler.toml under [[env.dev.kv_namespaces]]
 
-# Provision secrets (never stored in wrangler.toml or the repo)
-npx wrangler secret put SHOPIFY_ADMIN_ACCESS_TOKEN --env dev
-npx wrangler secret put SHOPIFY_WEBHOOK_SECRET --env dev
 ```
+
+Secrets: `deploy.yml` passes the dev store's "dev-store" app client ID and secret
+(`E2E_SHOPIFY_CLIENT_ID`/`E2E_SHOPIFY_CLIENT_SECRET` on the GitHub environment
+`dev`) as `SHOPIFY_CLIENT_ID`/`SHOPIFY_CLIENT_SECRET`. See
+[08 — Credentials](./08-shopify-automation-worker.md#credentials).
 
 ### One-time setup — production
 
@@ -186,9 +188,12 @@ npx wrangler r2 bucket create shopify-backups-production
 npx wrangler kv namespace create BACKUP_INDEX --env production
 # → copy the returned "id" into wrangler.toml under [[env.production.kv_namespaces]]
 
-npx wrangler secret put SHOPIFY_ADMIN_ACCESS_TOKEN --env production
-npx wrangler secret put SHOPIFY_WEBHOOK_SECRET --env production
 ```
+
+Secrets: a Dev Dashboard app on the production store with read scopes; its
+client ID and secret go on the GitHub environment `production` as
+`SHOPIFY_ADMIN_CLIENT_ID`/`SHOPIFY_ADMIN_CLIENT_SECRET`, and `deploy.yml` passes
+them to the Worker. See [08 — Credentials](./08-shopify-automation-worker.md#credentials).
 
 ### Routes
 
@@ -229,10 +234,16 @@ config, so a second config file is the cleaner option here. It has no HTTP
 route and only meaningfully runs for **dev** (it writes catalog data into the
 dev store) — there is no production variant of this Worker.
 
+Credentials for each store are either a Dev Dashboard app's client ID and
+secret (exchanged for 24-hour tokens, `workers/admin-auth.ts`) or a legacy
+permanent token. `deploy.yml` passes `DEV_CLIENT_ID`/`DEV_CLIENT_SECRET` (the
+"dev-store" app). The production pair cannot come from that job, so set it by
+hand, from an app in the production store's organization:
+
 ```bash
 # Provision secrets (never stored in wrangler.catalog-sync.toml or the repo)
-npx wrangler secret put PROD_ADMIN_ACCESS_TOKEN --config wrangler.catalog-sync.toml
-npx wrangler secret put DEV_ADMIN_ACCESS_TOKEN --config wrangler.catalog-sync.toml
+npx wrangler secret put PROD_CLIENT_ID --config wrangler.catalog-sync.toml
+npx wrangler secret put PROD_CLIENT_SECRET --config wrangler.catalog-sync.toml
 
 # Manual deploy (optional — CI's deploy-dev job does this automatically)
 npx wrangler deploy --config wrangler.catalog-sync.toml
@@ -241,13 +252,12 @@ npx wrangler deploy --config wrangler.catalog-sync.toml
 npx wrangler tail --config wrangler.catalog-sync.toml
 ```
 
-Update the `PROD_SHOPIFY_STORE_DOMAIN` and `DEV_SHOPIFY_STORE_DOMAIN` vars in
-`wrangler.catalog-sync.toml` to your real store domains before deploying (the
-checked-in file has placeholder `your-store.myshopify.com` values).
+The `PROD_SHOPIFY_STORE_DOMAIN` and `DEV_SHOPIFY_STORE_DOMAIN` vars in
+`wrangler.catalog-sync.toml` hold the real store domains.
 
-> **PII guarantee:** `PROD_ADMIN_ACCESS_TOKEN` should be scoped read-only
+> **PII guarantee:** the production app should be read-only
 > (`read_products`, `read_content`) — the sync never writes to production and
-> never requests order/customer data. `DEV_ADMIN_ACCESS_TOKEN` needs write
+> never requests order/customer data. The dev credentials need write
 > scopes (`write_products`, `write_content`) since dev is the only store this
 > Worker ever writes to.
 
@@ -281,9 +291,9 @@ Launch-day steps for production are in [12 - Deployment & Operations](./12-deplo
 | `PROD_VITE_SHOPIFY_STORE_DOMAIN` | test-and-build (prod) | Production Shopify store domain |
 | `PROD_VITE_SHOPIFY_STOREFRONT_TOKEN` | test-and-build (prod) | Production Storefront API public token |
 
-> The Worker secrets (`SHOPIFY_ADMIN_ACCESS_TOKEN`, `SHOPIFY_WEBHOOK_SECRET`) are **not** GitHub Actions secrets — they are provisioned directly on Cloudflare per environment via `wrangler secret put --env <dev|production>` (Step 2) and are never referenced in the workflow file.
+> The automation Worker's Admin client credentials come from GitHub environment secrets (`E2E_SHOPIFY_CLIENT_ID`/`E2E_SHOPIFY_CLIENT_SECRET` on `dev`, `SHOPIFY_ADMIN_CLIENT_ID`/`SHOPIFY_ADMIN_CLIENT_SECRET` on `production`), written to a temporary file for `wrangler deploy --secrets-file` and deleted after. Optional hand-set secrets (`SHOPIFY_ADMIN_ACCESS_TOKEN`, `SHOPIFY_WEBHOOK_SECRET`) are kept across deploys.
 >
-> Likewise, the Catalog Sync Worker's secrets (`PROD_ADMIN_ACCESS_TOKEN`, `DEV_ADMIN_ACCESS_TOKEN`) are **not** GitHub Actions secrets — they are provisioned directly on Cloudflare via `wrangler secret put --config wrangler.catalog-sync.toml` (Step 2b) and never referenced in the workflow file. Neither is ever prefixed with `VITE_` — real Admin API tokens must stay server-side only, inside the Worker.
+> The Catalog Sync Worker gets `DEV_CLIENT_ID`/`DEV_CLIENT_SECRET` the same way; `PROD_CLIENT_ID`/`PROD_CLIENT_SECRET` are set on Cloudflare with `wrangler secret put --config wrangler.catalog-sync.toml` (Step 2b). None is ever prefixed with `VITE_` — Admin API credentials stay server-side only, inside the Worker.
 
 ### Optional: GitHub Environments for approval gates
 

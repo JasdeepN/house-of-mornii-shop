@@ -22,6 +22,7 @@
 // for an abuse brake sitting behind Turnstile.
 
 import { EmailMessage } from 'cloudflare:email'
+import { plainTextEmail } from './mail'
 
 interface KVStore {
   get(key: string, type: 'json'): Promise<unknown>
@@ -184,23 +185,6 @@ async function underRateLimit(ip: string, env: Env): Promise<boolean> {
   return true
 }
 
-function base64Utf8(text: string): string {
-  const bytes = new TextEncoder().encode(text)
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary)
-}
-
-/** RFC 2047 encoded-word for header text that has non-ASCII characters. */
-function headerText(value: string): string {
-  return /^[\u0020-\u007e]*$/.test(value) ? value : `=?UTF-8?B?${base64Utf8(value)}?=`
-}
-
-function mailbox(name: string, address: string): string {
-  if (/^[\u0020-\u007e]*$/.test(name)) return `"${name.replace(/(["\\])/g, '\\$1')}" <${address}>`
-  return `${headerText(name)} <${address}>`
-}
-
 function torontoTime(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Toronto',
@@ -224,22 +208,15 @@ export function buildMessage(enquiry: Enquiry, env: Env, now = new Date()): stri
     if (product.variant) lines.push(`Variant: ${product.variant}`)
   }
   lines.push('', 'Message:', message, '', `Received: ${torontoTime(now)} (America/Toronto)`)
-  const body = base64Utf8(lines.join('\r\n')).replace(/(.{76})/g, '$1\r\n')
 
-  return [
-    `From: ${mailbox(SENDER_NAME, SENDER_ADDRESS)}`,
-    `To: <${env.ENQUIRY_TO}>`,
-    `Reply-To: ${mailbox(name, email)}`,
-    `Subject: ${headerText(subject)}`,
-    `Date: ${now.toUTCString().replace('GMT', '+0000')}`,
-    `Message-ID: <${crypto.randomUUID()}@notify.houseofmornii.com>`,
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    body,
-    '',
-  ].join('\r\n')
+  return plainTextEmail({
+    from: { name: SENDER_NAME, address: SENDER_ADDRESS },
+    to: env.ENQUIRY_TO,
+    replyTo: { name, address: email },
+    subject,
+    lines,
+    now,
+  })
 }
 
 async function handle(request: Request, env: Env): Promise<{ response: Response; outcome: string; kind?: string }> {

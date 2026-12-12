@@ -16,6 +16,7 @@ import worker, {
   type AdminProductNode,
   type AdminCollectionNode,
 } from './catalog-sync'
+import { clearAdminTokenCache } from './admin-auth'
 
 const PROD_DOMAIN = 'prod-store.myshopify.com'
 const DEV_DOMAIN = 'dev-store.myshopify.com'
@@ -283,6 +284,47 @@ describe('runCatalogSync — orchestration', () => {
     expect(summary?.collections.total).toBe(1)
     expect(summary?.collections.succeeded).toBe(1)
     expect(fetchSpy).toHaveBeenCalled()
+  })
+
+  it('exchanges client credentials per store and sends each store its own token', async () => {
+    clearAdminTokenCache()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const tokensUsed: Record<string, Set<string>> = { [PROD_DOMAIN]: new Set(), [DEV_DOMAIN]: new Set() }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const target = String(url)
+      const domain = target.includes(PROD_DOMAIN) ? PROD_DOMAIN : DEV_DOMAIN
+      if (target.endsWith('/admin/oauth/access_token')) {
+        const clientId = new URLSearchParams(String((init as RequestInit).body)).get('client_id')
+        return new Response(JSON.stringify({ access_token: `token-for-${clientId}`, expires_in: 86399 }), { status: 200 })
+      }
+      tokensUsed[domain].add(((init as RequestInit).headers as Record<string, string>)['X-Shopify-Access-Token'])
+      const body = JSON.parse((init as RequestInit).body as string)
+      if (body.query.includes('CatalogSyncCollections')) {
+        return new Response(JSON.stringify({ data: { collections: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } }), { status: 200 })
+      }
+      if (body.query.includes('CatalogSyncProducts')) {
+        return new Response(JSON.stringify({ data: { products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [sampleProduct] } } }), { status: 200 })
+      }
+      return new Response(
+        JSON.stringify({ data: { productSet: { product: { id: 'p1', handle: sampleProduct.handle }, userErrors: [] } } }),
+        { status: 200 }
+      )
+    })
+
+    const summary = await runCatalogSync(
+      baseEnv({
+        PROD_ADMIN_ACCESS_TOKEN: undefined,
+        DEV_ADMIN_ACCESS_TOKEN: undefined,
+        PROD_CLIENT_ID: 'prod-app',
+        PROD_CLIENT_SECRET: 'prod-secret',
+        DEV_CLIENT_ID: 'dev-app',
+        DEV_CLIENT_SECRET: 'dev-secret',
+      })
+    )
+
+    expect(summary?.products.succeeded).toBe(1)
+    expect([...tokensUsed[PROD_DOMAIN]]).toEqual(['token-for-prod-app'])
+    expect([...tokensUsed[DEV_DOMAIN]]).toEqual(['token-for-dev-app'])
   })
 
   it('returns null and logs when prod credentials are missing (no requests made)', async () => {

@@ -47,29 +47,58 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Shopify Automation Worker (dev) — routed at dev.houseofmornii.com/api/shopify/*
-      # Worker secrets (SHOPIFY_ADMIN_ACCESS_TOKEN, SHOPIFY_WEBHOOK_SECRET) are
-      # provisioned out-of-band per environment via `wrangler secret put --env dev`.
+      # Shopify Automation Worker (dev) — routed at dev.houseofmornii.com/api/shopify/*.
+      # Its Admin API client credentials ship with the deploy (--secrets-file, as
+      # for the enquiry Worker). The dev store's "dev-store" app serves both the
+      # e2e suite and the nightly backup, so its E2E_* credentials are reused.
+      # Secrets left out of the file stay as they are on the Worker.
+      - name: Write the automation Worker secrets (dev)
+        id: automation-secrets
+        env:
+          SHOPIFY_CLIENT_ID: ${{ secrets.E2E_SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.E2E_SHOPIFY_CLIENT_SECRET }}
+          SECRET_NAMES: SHOPIFY_CLIENT_ID SHOPIFY_CLIENT_SECRET
+        run: .github/scripts/write-secrets-file.sh automation-secrets
+
       - name: Deploy Shopify Automation Worker (dev)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --env dev
+          wranglerVersion: "4.151.1"
+          command: deploy --env dev ${{ steps.automation-secrets.outputs.args }}
+
+      - name: Remove the automation Worker secrets file (dev)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/automation-secrets.json"
 
       # Catalog Sync Worker — nightly prod→dev catalog (products+collections
       # only, no orders/customers) sync. Only meaningful for dev (it WRITES
       # into the dev store), so it is deployed exclusively on this dev path.
       # Uses its own config file (wrangler.catalog-sync.toml) since it is a
-      # separate Worker/entrypoint from workers/shopify-proxy.ts. Secrets
-      # (PROD_ADMIN_ACCESS_TOKEN, DEV_ADMIN_ACCESS_TOKEN) are provisioned
-      # out-of-band via `wrangler secret put --config wrangler.catalog-sync.toml`.
+      # separate Worker/entrypoint from workers/shopify-proxy.ts. The DEV
+      # client credentials ship with the deploy (the "dev-store" app again).
+      # The PROD pair is set out-of-band with `wrangler secret put
+      # --config wrangler.catalog-sync.toml`: this job cannot read production secrets.
+      - name: Write the Catalog Sync Worker secrets (dev)
+        id: catalog-sync-secrets
+        env:
+          DEV_CLIENT_ID: ${{ secrets.E2E_SHOPIFY_CLIENT_ID }}
+          DEV_CLIENT_SECRET: ${{ secrets.E2E_SHOPIFY_CLIENT_SECRET }}
+          SECRET_NAMES: DEV_CLIENT_ID DEV_CLIENT_SECRET
+        run: .github/scripts/write-secrets-file.sh catalog-sync-secrets
+
       - name: Deploy Catalog Sync Worker (dev)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.catalog-sync.toml
+          wranglerVersion: "4.151.1"
+          command: deploy --config wrangler.catalog-sync.toml ${{ steps.catalog-sync-secrets.outputs.args }}
+
+      - name: Remove the Catalog Sync Worker secrets file (dev)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/catalog-sync-secrets.json"
 
       # Customer session Worker (dev) — routed at dev.houseofmornii.com/api/customer/*.
       # No secrets: the client ID is public and lives in wrangler.customer-session.toml.
@@ -149,15 +178,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # Shopify Automation Worker (production) — routed at houseofmornii.com/api/shopify/*
-      # Worker secrets (SHOPIFY_ADMIN_ACCESS_TOKEN, SHOPIFY_WEBHOOK_SECRET) are
-      # provisioned out-of-band per environment via `wrangler secret put --env production`.
+      # Shopify Automation Worker (production) — routed at houseofmornii.com/api/shopify/*.
+      # Admin API client credentials of a Dev Dashboard app installed on the
+      # production store, from the `production` environment's secrets. Read
+      # scopes only: read_products, read_orders (read_all_orders for history).
+      - name: Write the automation Worker secrets (production)
+        id: automation-secrets
+        env:
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_ADMIN_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_ADMIN_CLIENT_SECRET }}
+          SECRET_NAMES: SHOPIFY_CLIENT_ID SHOPIFY_CLIENT_SECRET
+        run: .github/scripts/write-secrets-file.sh automation-secrets
+
       - name: Deploy Shopify Automation Worker (production)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --env production
+          wranglerVersion: "4.151.1"
+          command: deploy --env production ${{ steps.automation-secrets.outputs.args }}
+
+      - name: Remove the automation Worker secrets file (production)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/automation-secrets.json"
 
       # Customer session Worker (production) — routed at houseofmornii.com/api/customer/*.
       - name: Deploy Customer Session Worker (production)

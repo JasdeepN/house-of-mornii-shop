@@ -7,7 +7,8 @@
 #                                    products/collections, archives orders
 #                                    with monthly accounting CSVs, and prunes
 #                                    snapshots older than BACKUP_RETENTION_DAYS
-#                                    (default 90) — all in R2
+#                                    (default 90) — all in R2, and emails
+#                                    ALERT_TO when a run fails
 #
 # Two named environments are defined below:
 #   - env.dev        → dev.houseofmornii.com   (deployed on push to `dev` branch)
@@ -17,15 +18,19 @@
 # each environment below declares its own. See:
 # https://developers.cloudflare.com/workers/wrangler/configuration/#non-inheritable-keys
 #
-# Secrets (NEVER put these here — set via `wrangler secret put <NAME> --env <env>`):
-#   SHOPIFY_ADMIN_ACCESS_TOKEN  — Admin API access token (server-side only)
-#   SHOPIFY_WEBHOOK_SECRET      — Shared secret used to verify webhook HMACs
+# Secrets (NEVER put these here). deploy.yml passes them with --secrets-file:
+#   SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET — a Dev Dashboard app installed on
+#       the store, exchanged for 24-hour Admin tokens (workers/admin-auth.ts).
+#       dev: the "dev-store" app (GitHub env `dev`: E2E_SHOPIFY_CLIENT_ID/SECRET)
+#       production: GitHub env `production`: SHOPIFY_ADMIN_CLIENT_ID/SECRET
+#   Optional, set by hand with `wrangler secret put <NAME> --env <env>`:
+#   SHOPIFY_ADMIN_ACCESS_TOKEN  — a legacy custom app's permanent token, used
+#       instead of the client credentials when set
+#   SHOPIFY_WEBHOOK_SECRET      — only for webhooks made in Settings >
+#       Notifications; app webhooks are verified with SHOPIFY_CLIENT_SECRET
 #
-# To provision secrets once per environment, out-of-band:
-#   npx wrangler secret put SHOPIFY_ADMIN_ACCESS_TOKEN --env dev
-#   npx wrangler secret put SHOPIFY_WEBHOOK_SECRET --env dev
-#   npx wrangler secret put SHOPIFY_ADMIN_ACCESS_TOKEN --env production
-#   npx wrangler secret put SHOPIFY_WEBHOOK_SECRET --env production
+# ALERT_EMAIL can only send to a verified Email Routing destination address
+# (Cloudflare dashboard > Email Routing > Destination addresses).
 #
 # Deploy manually with:
 #   npx wrangler deploy --env dev
@@ -55,7 +60,13 @@ bucket_name = "shopify-backups-dev"
 binding = "BACKUP_INDEX"
 id = "1ec1c137cb154caba663d2b6e223f3ad"
 
+# Backup failure alerts, from alerts@notify.houseofmornii.com.
+[[env.dev.send_email]]
+name = "ALERT_EMAIL"
+destination_address = "jasdeepn4@hotmail.com"
+
 [env.dev.vars]
+ALERT_TO = "jasdeepn4@hotmail.com"
 # Isolated dev store: use a free Shopify development store here, separate
 # from the production store below. Create one via Shopify Partners
 # (partners.shopify.com) — development stores are free with no subscription.
@@ -81,5 +92,10 @@ bucket_name = "shopify-backups-production"
 binding = "BACKUP_INDEX"
 id = "980f9f984e114919912d07d7699091fa"
 
+[[env.production.send_email]]
+name = "ALERT_EMAIL"
+destination_address = "jasdeepn4@hotmail.com"
+
 [env.production.vars]
+ALERT_TO = "jasdeepn4@hotmail.com"
 SHOPIFY_STORE_DOMAIN = "2svzqt-hg.myshopify.com"

@@ -3,9 +3,11 @@
 // backup snapshot key/serialization shape.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import worker, { runScheduledBackup, type WorkerEnv } from './shopify-proxy'
+import worker, { runScheduledBackup, sendBackupAlert, type WorkerEnv } from './shopify-proxy'
 import { verifyShopifyWebhook, dispatchWebhookTopic } from './webhook'
 import { BACKUP_RESOURCES } from './backup-queries'
+import { clearAdminTokenCache } from './admin-auth'
+import { EmailMessage } from 'cloudflare:email'
 
 const WEBHOOK_SECRET = 'test-webhook-secret'
 const ADMIN_TOKEN = 'test-admin-token'
@@ -208,12 +210,25 @@ describe('runScheduledBackup', () => {
     expect(firstKey).toMatch(/^backups\/\d{4}-\d{2}-\d{2}\/\w+\.json$/)
   })
 
-  it('returns null and logs when admin token missing', async () => {
+  it('returns null, logs and emails when no Admin credentials are set', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const env = baseEnv({ SHOPIFY_ADMIN_ACCESS_TOKEN: undefined })
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const send = vi.fn().mockResolvedValue(undefined)
+    const env = baseEnv({
+      SHOPIFY_ADMIN_ACCESS_TOKEN: undefined,
+      SHOPIFY_BACKUPS: { put: vi.fn() },
+      ALERT_EMAIL: { send },
+      ALERT_TO: 'alerts@example.com',
+    })
+
     const summary = await runScheduledBackup(env)
+
     expect(summary).toBeNull()
-    expect(errorSpy).toHaveBeenCalled()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/backup\.failed.*"phase":"setup"/))
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(decodeBody((send.mock.calls[0][0] as EmailMessage).raw)).toContain('SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET')
   })
 
   it('returns null and logs when R2 binding missing', async () => {
@@ -236,6 +251,118 @@ describe('runScheduledBackup', () => {
     const summary = await runScheduledBackup(env)
     expect(summary).toBeNull()
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('backup.failed'))
+  })
+})
+
+describe('runScheduledBackup with client credentials', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    clearAdminTokenCache()
+  })
+
+  it('exchanges the client ID and secret once and sends the token on every Admin call', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (String(url).endsWith('/admin/oauth/access_token')) {
+        return new Response(JSON.stringify({ access_token: 'exchanged-token', expires_in: 86399 }), { status: 200 })
+      }
+      return new Response(
+        JSON.stringify({
+          data: {
+            products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+            collections: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+            orders: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+          },
+        }),
+        { status: 200 }
+      )
+    })
+    const env = baseEnv({
+      SHOPIFY_ADMIN_ACCESS_TOKEN: undefined,
+      SHOPIFY_CLIENT_ID: 'client-id',
+      SHOPIFY_CLIENT_SECRET: 'client-secret',
+      SHOPIFY_BACKUPS: { put: vi.fn().mockResolvedValue(undefined) },
+      BACKUP_INDEX: { put: vi.fn() },
+    })
+
+    const summary = await runScheduledBackup(env)
+
+    expect(summary).not.toBeNull()
+    const urls = fetchSpy.mock.calls.map(([url]) => String(url))
+    expect(urls.filter((url) => url.endsWith('/admin/oauth/access_token'))).toHaveLength(1)
+    const graphqlCalls = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/graphql.json'))
+    expect(graphqlCalls.length).toBeGreaterThan(1)
+    for (const [, init] of graphqlCalls) {
+      expect((init as RequestInit).headers).toMatchObject({ 'X-Shopify-Access-Token': 'exchanged-token' })
+    }
+  })
+
+  it('reports a refused exchange in every phase that needs the Admin API', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ error: 'app_not_installed' }), { status: 400 })
+    )
+    const send = vi.fn().mockResolvedValue(undefined)
+    const env = baseEnv({
+      SHOPIFY_ADMIN_ACCESS_TOKEN: undefined,
+      SHOPIFY_CLIENT_ID: 'client-id',
+      SHOPIFY_CLIENT_SECRET: 'client-secret',
+      SHOPIFY_BACKUPS: { put: vi.fn(), list: vi.fn().mockResolvedValue({ objects: [], truncated: false }), delete: vi.fn() },
+      ALERT_EMAIL: { send },
+      ALERT_TO: 'alerts@example.com',
+    })
+
+    expect(await runScheduledBackup(env)).toBeNull()
+
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/backup\.failed.*"phase":"snapshots".*"phase":"orders"/))
+    const body = decodeBody((send.mock.calls[0][0] as EmailMessage).raw)
+    expect(body).toContain(`- snapshots: Admin token request for ${STORE_DOMAIN} failed with status 400: app_not_installed`)
+    expect(body).not.toContain('client-secret')
+  })
+})
+
+describe('sendBackupAlert', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('emails the store, the date, each failed phase and what was written', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const send = vi.fn().mockResolvedValue(undefined)
+    const env = baseEnv({ ALERT_EMAIL: { send }, ALERT_TO: 'alerts@example.com' })
+
+    const sent = await sendBackupAlert(
+      env,
+      '2026-12-13',
+      [{ phase: 'orders', message: 'Admin API request failed with status 503' }],
+      ['backups/2026-12-13/products.json'],
+      new Date('2026-12-13T03:00:05Z')
+    )
+
+    expect(sent).toBe(true)
+    const message = send.mock.calls[0][0] as EmailMessage
+    expect(message.from).toBe('alerts@notify.houseofmornii.com')
+    expect(message.to).toBe('alerts@example.com')
+    expect(message.raw).toContain(`Subject: Backup failed: ${STORE_DOMAIN} 2026-12-13`)
+    expect(message.raw).toContain('To: <alerts@example.com>')
+    const body = decodeBody(message.raw)
+    expect(body).toContain(`The nightly backup of ${STORE_DOMAIN} failed on 2026-12-13 (UTC).`)
+    expect(body).toContain('- orders: Admin API request failed with status 503')
+    expect(body).toContain('Written before the failure: backups/2026-12-13/products.json')
+  })
+
+  it('logs and skips when the alert binding is not configured', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await sendBackupAlert(baseEnv(), '2026-12-13', [{ phase: 'prune', message: 'x' }], [])).toBe(false)
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('backup.alert_not_configured'))
+  })
+
+  it('logs a failed send instead of throwing', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const env = baseEnv({ ALERT_EMAIL: { send: vi.fn().mockRejectedValue(new Error('E_RECIPIENT_NOT_ALLOWED')) }, ALERT_TO: 'a@example.com' })
+    expect(await sendBackupAlert(env, '2026-12-13', [{ phase: 'prune', message: 'x' }], [])).toBe(false)
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/backup\.alert_failed.*E_RECIPIENT_NOT_ALLOWED/))
   })
 })
 
@@ -288,3 +415,28 @@ describe('scheduled() handler', () => {
     expect(r2Put).toHaveBeenCalled()
   })
 })
+
+describe('webhook secret', () => {
+  it("falls back to the app's client secret when SHOPIFY_WEBHOOK_SECRET is unset", async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const body = JSON.stringify({ id: 1 })
+    const request = new Request('https://worker.example/api/shopify/webhook', {
+      method: 'POST',
+      headers: {
+        'X-Shopify-Hmac-Sha256': await signBody('client-secret', body),
+        'X-Shopify-Topic': 'orders/create',
+      },
+      body,
+    })
+
+    const response = await worker.fetch(request, baseEnv({ SHOPIFY_WEBHOOK_SECRET: undefined, SHOPIFY_CLIENT_SECRET: 'client-secret' }))
+
+    expect(response.status).toBe(200)
+  })
+})
+
+/** The decoded text body of a raw message from workers/mail.ts. */
+function decodeBody(raw: string): string {
+  const encoded = raw.split('\r\n\r\n')[1].replace(/\r\n/g, '')
+  return new TextDecoder().decode(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)))
+}

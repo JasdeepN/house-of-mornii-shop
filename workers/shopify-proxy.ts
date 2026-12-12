@@ -15,6 +15,9 @@
 import { BACKUP_RESOURCES, BACKUP_PAGE_SIZE, API_VERSION, fetchAllPages, type BackupResource } from './backup-queries'
 import { verifyShopifyWebhook, dispatchWebhookTopic } from './webhook'
 import { runOrderArchive, type OrderArchiveSummary } from './order-archive'
+import { adminAccessToken, hasAdminCredentials, type AdminCredentials } from './admin-auth'
+import { plainTextEmail } from './mail'
+import { EmailMessage } from 'cloudflare:email'
 
 // Minimal ambient-free binding types (avoids a hard dependency on
 // @cloudflare/workers-types just to type-check this file; the real runtime
@@ -40,19 +43,41 @@ export interface MinimalScheduledEvent {
   scheduledTime?: number
 }
 
+export interface MinimalEmailSender {
+  send(message: unknown): Promise<unknown>
+}
+
 export interface WorkerEnv {
-  // Secrets (set via `wrangler secret put`, never in wrangler.toml)
+  // Secrets (deploy.yml or `wrangler secret put`, never in wrangler.toml).
+  // Admin API: a Dev Dashboard app's client ID and secret, or a legacy custom
+  // app's permanent token (see workers/admin-auth.ts).
+  SHOPIFY_CLIENT_ID?: string
+  SHOPIFY_CLIENT_SECRET?: string
   SHOPIFY_ADMIN_ACCESS_TOKEN?: string
+  /** Only for webhooks made in Settings > Notifications; app webhooks are
+   * signed with SHOPIFY_CLIENT_SECRET, which is used when this is unset. */
   SHOPIFY_WEBHOOK_SECRET?: string
   // Vars
   SHOPIFY_STORE_DOMAIN?: string
   /** Days to keep daily product/collection snapshots (default 90). The order
    * archive and accounting reports are never pruned. */
   BACKUP_RETENTION_DAYS?: string
+  /** Where backup failures are emailed; the ALERT_EMAIL binding is restricted to it. */
+  ALERT_TO?: string
   // Bindings
   SHOPIFY_BACKUPS?: MinimalR2Bucket
   BACKUP_INDEX?: MinimalKVNamespace
+  ALERT_EMAIL?: MinimalEmailSender
   [key: string]: unknown
+}
+
+function adminCredentials(env: WorkerEnv): AdminCredentials {
+  return {
+    domain: env.SHOPIFY_STORE_DOMAIN ?? '',
+    accessToken: env.SHOPIFY_ADMIN_ACCESS_TOKEN,
+    clientId: env.SHOPIFY_CLIENT_ID,
+    clientSecret: env.SHOPIFY_CLIENT_SECRET,
+  }
 }
 
 /**
@@ -73,7 +98,7 @@ async function handleWebhook(
   const hmacHeader = request.headers.get('X-Shopify-Hmac-Sha256')
   const topic = request.headers.get('X-Shopify-Topic') || 'unknown'
 
-  const isValid = await verifyShopifyWebhook(rawBody, hmacHeader, env.SHOPIFY_WEBHOOK_SECRET)
+  const isValid = await verifyShopifyWebhook(rawBody, hmacHeader, env.SHOPIFY_WEBHOOK_SECRET || env.SHOPIFY_CLIENT_SECRET)
   if (!isValid) {
     console.error(
       JSON.stringify({ level: 'error', event: 'webhook.hmac_invalid', topic })
@@ -127,14 +152,14 @@ async function fetchBackupPage(
   query: string,
   variables: Record<string, unknown>
 ): Promise<{ data?: Record<string, { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: unknown[] }>; errors?: unknown }> {
-  const shopifyDomain = env.SHOPIFY_STORE_DOMAIN || 'your-store.myshopify.com'
-  const endpoint = `https://${shopifyDomain}/admin/api/${API_VERSION}/graphql.json`
+  const credentials = adminCredentials(env)
+  const endpoint = `https://${credentials.domain}/admin/api/${API_VERSION}/graphql.json`
 
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Shopify-Access-Token': env.SHOPIFY_ADMIN_ACCESS_TOKEN || '',
+      'X-Shopify-Access-Token': await adminAccessToken(credentials),
     },
     body: JSON.stringify({ query, variables }),
   })
@@ -184,31 +209,83 @@ function retentionDays(env: WorkerEnv): number {
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_RETENTION_DAYS
 }
 
+const ALERT_SENDER = { name: 'House of Mornii backups', address: 'alerts@notify.houseofmornii.com' }
+
+export interface BackupFailure {
+  phase: string
+  message: string
+}
+
+/**
+ * Email a failed backup to ALERT_TO. Never throws: a broken alert must not
+ * hide the failure it reports, which is already in the logs.
+ */
+export async function sendBackupAlert(
+  env: WorkerEnv,
+  date: string,
+  failures: BackupFailure[],
+  keysWritten: string[],
+  now = new Date()
+): Promise<boolean> {
+  if (!env.ALERT_EMAIL || !env.ALERT_TO) {
+    console.warn(JSON.stringify({ level: 'warn', event: 'backup.alert_not_configured' }))
+    return false
+  }
+  const store = env.SHOPIFY_STORE_DOMAIN || '(no SHOPIFY_STORE_DOMAIN)'
+  const lines = [
+    `The nightly backup of ${store} failed on ${date} (UTC).`,
+    '',
+    ...failures.map(({ phase, message }) => `- ${phase}: ${message.slice(0, 500)}`),
+    '',
+    keysWritten.length > 0 ? `Written before the failure: ${keysWritten.join(', ')}` : 'No snapshot was written.',
+    '',
+    'The next run is at 03:00 UTC. Logs: Cloudflare dashboard > Workers > this Worker > Logs.',
+    'Setup and recovery: docs/08-shopify-automation-worker.md in the repository.',
+  ]
+  try {
+    const raw = plainTextEmail({ from: ALERT_SENDER, to: env.ALERT_TO, subject: `Backup failed: ${store} ${date}`, lines, now })
+    await env.ALERT_EMAIL.send(new EmailMessage(ALERT_SENDER.address, env.ALERT_TO, raw))
+    console.log(JSON.stringify({ level: 'info', event: 'backup.alert_sent', date }))
+    return true
+  } catch (error) {
+    console.error(JSON.stringify({ level: 'error', event: 'backup.alert_failed', message: (error as Error).message }))
+    return false
+  }
+}
+
+async function failBackup(env: WorkerEnv, date: string, failures: BackupFailure[], keys: string[]): Promise<null> {
+  console.error(JSON.stringify({ level: 'error', event: 'backup.failed', date, keysWrittenSoFar: keys, failures }))
+  await sendBackupAlert(env, date, failures, keys)
+  return null
+}
+
 /**
  * Nightly backup, in three independent phases so one failing does not skip
  * the others:
  *   1. snapshot products and collections to `backups/<date>/<resource>.json`
  *   2. update the order archive and accounting CSVs (workers/order-archive.ts)
  *   3. prune snapshots older than BACKUP_RETENTION_DAYS
- * Updates the BACKUP_INDEX `latest-backup` key on success. Returns null (and
- * logs `backup.failed`) if any phase failed.
+ * Updates the BACKUP_INDEX `latest-backup` key on success. Returns null, logs
+ * `backup.failed` and emails ALERT_TO if setup is incomplete or any phase failed.
  */
 export async function runScheduledBackup(env: WorkerEnv): Promise<BackupSummary | null> {
-  if (!env.SHOPIFY_ADMIN_ACCESS_TOKEN) {
-    console.error(JSON.stringify({ level: 'error', event: 'backup.missing_admin_token' }))
-    return null
+  const date = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+
+  if (!hasAdminCredentials(adminCredentials(env))) {
+    return failBackup(env, date, [{
+      phase: 'setup',
+      message: 'No Admin API credentials: set SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET (or SHOPIFY_ADMIN_ACCESS_TOKEN) on this Worker, and SHOPIFY_STORE_DOMAIN',
+    }], [])
   }
 
   const bucket = env.SHOPIFY_BACKUPS
   if (!bucket) {
-    console.error(JSON.stringify({ level: 'error', event: 'backup.missing_r2_binding' }))
-    return null
+    return failBackup(env, date, [{ phase: 'setup', message: 'The SHOPIFY_BACKUPS R2 binding is missing' }], [])
   }
 
-  const date = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
   const keys: string[] = []
   const counts: Partial<Record<BackupResource, number>> = {}
-  const failures: { phase: string; message: string }[] = []
+  const failures: BackupFailure[] = []
 
   try {
     for (const resource of BACKUP_RESOURCES) {
@@ -252,12 +329,7 @@ export async function runScheduledBackup(env: WorkerEnv): Promise<BackupSummary 
     failures.push({ phase: 'prune', message: (error as Error).message })
   }
 
-  if (failures.length > 0) {
-    console.error(
-      JSON.stringify({ level: 'error', event: 'backup.failed', date, keysWrittenSoFar: keys, failures })
-    )
-    return null
-  }
+  if (failures.length > 0) return failBackup(env, date, failures, keys)
 
   const summary: BackupSummary = {
     date,

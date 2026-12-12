@@ -1,6 +1,6 @@
 # 19 — Roadmap and Open Items
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-12 (second session)
 
 Work that is known but not done, so it is not lost between sessions. The Plane
 project is the primary tracker; copy items there when Plane is reachable and keep
@@ -19,19 +19,20 @@ features are locked down.
 | Set the production Customer Account API `CLIENT_ID` | `wrangler.customer-session.toml` has `CLIENT_ID = "SET_ME"` for production, so Customer sign-in fails on houseofmornii.com | From Shopify Admin → Settings → Customer accounts (Headless) for the production store |
 | Set up the E2E mailbox, then refresh the saved Customer session | Sessions expire 30 days after the last token refresh; the dev runs of 2026-12-12 failed their signed-in journeys because of it, and production deploys need a green dev run | Mailbox Worker, KV and routing rule are done. Left: change the dev test Customer's email to `hom-e2e@notify.houseofmornii.com`, then `npm run e2e:session -- --github` from your own machine |
 | Publish store policies in Shopify | The policy pages and footer read them from Shopify | Shopify Admin → Settings → Policies |
-| Make `contact@houseofmornii.com` receive mail | The apex MX is a Microsoft 365 placeholder (`ms54512463.msv1.invalid`) and Cloudflare reports Email Routing "misconfigured"; production enquiries go to contact@ | Finish Microsoft 365 setup, or route contact@ through Cloudflare Email Routing |
+| Make `contact@houseofmornii.com` receive mail, and let the enquiry Worker send to it | The apex MX is a Microsoft 365 placeholder (`ms54512463.msv1.invalid`) and Cloudflare reports Email Routing "misconfigured"; production enquiries go to contact@. Separately, a `send_email` binding can only send to a **verified Email Routing destination address**, and contact@ is not one (the account's only verified destination is the developer's address), so production enquiries would fail with a send error even once contact@ has a mailbox | Finish Microsoft 365 setup (or route contact@ through Email Routing), then add contact@ under Email Routing → Destination addresses and click the verification link it receives. Alternative: onboard `notify.houseofmornii.com` as an Email Sending domain (Workers Paid), which lifts the verified-address limit. Check the first production deploy of `enquiry-production`: wrangler may refuse a binding to an unverified address |
+| Production Admin API app for the backup Worker | The nightly backup and order archive need Admin API credentials; Shopify no longer issues permanent tokens to new apps | In the Dev Dashboard, in the organization that owns the production store, create an app with `read_products`, `read_orders` (and `read_all_orders`), install it on the store, then add its client ID and secret to the GitHub environment `production` as `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET`. See [08 — Credentials](./08-shopify-automation-worker.md#credentials) |
+| Delete the stray `shopify-automation-worker` Worker | Left over from the old wrangler-action `secrets:` bug: a Worker with no env suffix that holds copies of `TURNSTILE_SECRET_KEY` and `ENQUIRY_DRY_RUN_TOKEN` and serves nothing | Cloudflare dashboard → Workers → `shopify-automation-worker` → Delete (not `-dev` or `-production`) |
 | Set analytics IDs and contact email | `VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`, `VITE_CONTACT_EMAIL` | The CSP already allows GA4 and Meta Pixel |
 
 ## Soon after launch
 
 | Item | Why | Notes |
 |---|---|---|
-| Alert on backup failure | `backup.failed` is only a log line; a broken nightly backup would go unnoticed | Cloudflare Workers Logs alert, or have the Worker email via a `send_email` binding as the enquiry Worker does |
 | Enable `read_all_orders` on the Admin API app | Without it the order archive cannot see orders older than 60 days, so late refunds on old orders are missed and history before the first run is not back-filled | See [08](./08-shopify-automation-worker.md#2-order-archive-and-accounting-export-workersorder-archivets) |
-| Weekly scheduled dev end-to-end run | A quiet month lets the saved Customer session expire and blocks the next production deploy | Add a `schedule:` trigger to `deploy-site.yml` (dev only) |
+| Production credentials for the catalog sync | The nightly prod→dev catalog sync (`catalog-sync-worker`) has its dev credentials from `deploy.yml` but no production ones, so it does nothing | `wrangler secret put PROD_CLIENT_ID` and `PROD_CLIENT_SECRET --config wrangler.catalog-sync.toml`, from a read-only app in the production store's organization (can be the backup app) |
 | Error monitoring | Browser errors are only logged to the console (`src/lib/logger.ts`); nobody sees production crashes | Sentry has a free tier; Cloudflare Workers Logs covers the Workers |
 | Webhook notifications | `notify()` in `workers/webhook.ts` is a stub | Decide what should notify whom (new order, low stock) |
-| Restrict R2 access | The backup bucket holds order data with customer ids and shipping regions | Confirm no public bucket URL, limit API tokens that can read it |
+| Restrict R2 access | The backup bucket holds order data with customer ids and shipping regions | Checked 2026-12-12: both buckets have the `r2.dev` URL off, no custom domain and no CORS rules. Left: review which API tokens can read R2 |
 
 ## After full functionality is locked down
 

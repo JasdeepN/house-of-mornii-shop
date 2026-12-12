@@ -110,6 +110,8 @@ Secrets on the GitHub environment `dev`: `E2E_STORE_PASSWORD`, `E2E_CUSTOMER_SES
 
 It uploads the same two artifacts.
 
+**Weekly.** The same workflow has a `schedule` (Mondays 09:17 UTC). Scheduled runs start from `main`, which may not use the branch-locked `dev` environment, so its `weekly` job runs `.github/scripts/run-dev-e2e.sh`: it dispatches `e2e.yml` on `dev` with tier `all`, waits, and fails unless that run passes. The failure then shows on the scheduled run, whose notifications reach a person (a run dispatched with `GITHUB_TOKEN` belongs to `github-actions[bot]`). The weekly run keeps the saved session renewed through quiet weeks. GitHub only runs schedules from the default branch, so it starts once this workflow reaches `main`.
+
 ## Test data
 
 - **Products.** Global setup (`e2e/support/global-setup.ts`, dev target only) calls `ensureTestProducts()`. It is idempotent: it creates or updates two Products tagged `hom-e2e` (handles `hom-e2e-one-variant`, `hom-e2e-two-variants`), publishes them to every sales channel, and waits until the Storefront API shows them. "Test – One Variant" costs $10.00 with untracked stock. "Test – Two Variants" has Gold at $20.00 (untracked) and Silver at $25.00 (tracked, quantity 0, so sold out). They stay on dev as ordinary content, in no Collection.
@@ -119,7 +121,7 @@ It uploads the same two artifacts.
 
 ## Refresh the saved session
 
-The session lapses about 30 days after it was last renewed. The customer-session Worker renews it, for another 30 days, whenever it refreshes the Customer's token, which regular runs trigger. Symptoms: dev-only specs fail on the account pages, or throw "`E2E_CUSTOMER_SESSION` is empty".
+The session lapses about 30 days after it was last renewed. The customer-session Worker renews it, for another 30 days, whenever it refreshes the Customer's token, which regular runs trigger (every dev deploy, and the weekly run). Symptoms: dev-only specs fail on the account pages, or throw "`E2E_CUSTOMER_SESSION` is empty".
 
 ```bash
 npm run e2e:session -- --github

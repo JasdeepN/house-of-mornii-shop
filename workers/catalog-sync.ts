@@ -14,13 +14,17 @@
 //   - Runs on a `scheduled()` Cron Trigger (see wrangler.catalog-sync.toml),
 //     nightly at 02:00, an hour before the existing 03:00 backup.
 //
-// This Worker requires Admin API credentials for BOTH stores:
-//   PROD_SHOPIFY_STORE_DOMAIN / PROD_ADMIN_ACCESS_TOKEN   (source, read-only)
-//   DEV_SHOPIFY_STORE_DOMAIN  / DEV_ADMIN_ACCESS_TOKEN    (destination, write)
-// Secrets are provisioned via `wrangler secret put --config wrangler.catalog-sync.toml`,
-// never committed to the repo. See docs/deployment-environments-setup.md.
+// This Worker requires Admin API credentials for BOTH stores, each either a
+// Dev Dashboard app's client ID and secret or a legacy permanent token
+// (workers/admin-auth.ts):
+//   PROD_CLIENT_ID + PROD_CLIENT_SECRET, or PROD_ADMIN_ACCESS_TOKEN  (source, read-only)
+//   DEV_CLIENT_ID  + DEV_CLIENT_SECRET,  or DEV_ADMIN_ACCESS_TOKEN   (destination, write)
+// Store domains are vars in wrangler.catalog-sync.toml. deploy.yml passes the
+// DEV pair; the PROD pair is set with `wrangler secret put --config
+// wrangler.catalog-sync.toml`, never committed. See docs/deployment-environments-setup.md.
 
 import { fetchAllPages, API_VERSION, type ConnectionPage } from './backup-queries'
+import { adminAccessToken, hasAdminCredentials, type AdminCredentials } from './admin-auth'
 
 // ─── Env ─────────────────────────────────────────────────────────────────────
 
@@ -30,8 +34,12 @@ export interface MinimalScheduledEvent {
 }
 
 export interface CatalogSyncEnv {
-  // Secrets (set via `wrangler secret put`, never in a config file)
+  // Secrets (never in a config file)
+  PROD_CLIENT_ID?: string
+  PROD_CLIENT_SECRET?: string
   PROD_ADMIN_ACCESS_TOKEN?: string
+  DEV_CLIENT_ID?: string
+  DEV_CLIENT_SECRET?: string
   DEV_ADMIN_ACCESS_TOKEN?: string
   // Vars
   PROD_SHOPIFY_STORE_DOMAIN?: string
@@ -349,18 +357,38 @@ interface AdminGraphQLResponse<T = Record<string, unknown>> {
   errors?: unknown
 }
 
+function prodCredentials(env: CatalogSyncEnv): AdminCredentials {
+  return {
+    domain: env.PROD_SHOPIFY_STORE_DOMAIN ?? '',
+    accessToken: env.PROD_ADMIN_ACCESS_TOKEN,
+    clientId: env.PROD_CLIENT_ID,
+    clientSecret: env.PROD_CLIENT_SECRET,
+  }
+}
+
+function devCredentials(env: CatalogSyncEnv): AdminCredentials {
+  return {
+    domain: env.DEV_SHOPIFY_STORE_DOMAIN ?? '',
+    accessToken: env.DEV_ADMIN_ACCESS_TOKEN,
+    clientId: env.DEV_CLIENT_ID,
+    clientSecret: env.DEV_CLIENT_SECRET,
+  }
+}
+
+const MISSING_PROD = 'Missing PROD_SHOPIFY_STORE_DOMAIN with PROD_CLIENT_ID + PROD_CLIENT_SECRET (or PROD_ADMIN_ACCESS_TOKEN)'
+const MISSING_DEV = 'Missing DEV_SHOPIFY_STORE_DOMAIN with DEV_CLIENT_ID + DEV_CLIENT_SECRET (or DEV_ADMIN_ACCESS_TOKEN)'
+
 async function adminRequest<T = Record<string, unknown>>(
-  domain: string,
-  token: string,
+  credentials: AdminCredentials,
   query: string,
   variables?: Record<string, unknown>
 ): Promise<AdminGraphQLResponse<T>> {
-  const endpoint = `https://${domain}/admin/api/${API_VERSION}/graphql.json`
+  const endpoint = `https://${credentials.domain}/admin/api/${API_VERSION}/graphql.json`
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Shopify-Access-Token': token,
+      'X-Shopify-Access-Token': await adminAccessToken(credentials),
     },
     body: JSON.stringify({ query, variables }),
   })
@@ -377,10 +405,8 @@ async function fetchProdPage(
   query: string,
   variables: { first: number; after: string | null }
 ): Promise<{ data?: Record<string, ConnectionPage<unknown>>; errors?: unknown }> {
-  if (!env.PROD_SHOPIFY_STORE_DOMAIN || !env.PROD_ADMIN_ACCESS_TOKEN) {
-    throw new Error('Missing PROD_SHOPIFY_STORE_DOMAIN / PROD_ADMIN_ACCESS_TOKEN')
-  }
-  return adminRequest(env.PROD_SHOPIFY_STORE_DOMAIN, env.PROD_ADMIN_ACCESS_TOKEN, query, variables) as Promise<{
+  if (!hasAdminCredentials(prodCredentials(env))) throw new Error(MISSING_PROD)
+  return adminRequest(prodCredentials(env), query, variables) as Promise<{
     data?: Record<string, ConnectionPage<unknown>>
     errors?: unknown
   }>
@@ -443,14 +469,12 @@ export async function upsertDevProduct(
   env: CatalogSyncEnv,
   product: AdminProductNode
 ): Promise<{ handle: string; ok: boolean; errors?: unknown }> {
-  if (!env.DEV_SHOPIFY_STORE_DOMAIN || !env.DEV_ADMIN_ACCESS_TOKEN) {
-    throw new Error('Missing DEV_SHOPIFY_STORE_DOMAIN / DEV_ADMIN_ACCESS_TOKEN')
-  }
+  if (!hasAdminCredentials(devCredentials(env))) throw new Error(MISSING_DEV)
 
   const variables = transformProductForDev(product)
   const result = await adminRequest<{
     productSet?: { product?: { id: string; handle: string }; userErrors: { field: string[]; message: string }[] }
-  }>(env.DEV_SHOPIFY_STORE_DOMAIN, env.DEV_ADMIN_ACCESS_TOKEN, PRODUCT_SET_MUTATION, variables as unknown as Record<string, unknown>)
+  }>(devCredentials(env), PRODUCT_SET_MUTATION, variables as unknown as Record<string, unknown>)
 
   if (result.errors) {
     return { handle: product.handle, ok: false, errors: result.errors }
@@ -473,13 +497,10 @@ export async function upsertDevCollection(
   env: CatalogSyncEnv,
   collection: AdminCollectionNode
 ): Promise<{ handle: string; ok: boolean; errors?: unknown }> {
-  if (!env.DEV_SHOPIFY_STORE_DOMAIN || !env.DEV_ADMIN_ACCESS_TOKEN) {
-    throw new Error('Missing DEV_SHOPIFY_STORE_DOMAIN / DEV_ADMIN_ACCESS_TOKEN')
-  }
+  if (!hasAdminCredentials(devCredentials(env))) throw new Error(MISSING_DEV)
 
   const lookup = await adminRequest<{ collectionByHandle?: { id: string; handle: string } | null }>(
-    env.DEV_SHOPIFY_STORE_DOMAIN,
-    env.DEV_ADMIN_ACCESS_TOKEN,
+    devCredentials(env),
     COLLECTION_BY_HANDLE_QUERY,
     { handle: collection.handle }
   )
@@ -495,7 +516,7 @@ export async function upsertDevCollection(
   const result = await adminRequest<{
     collectionCreate?: { collection?: { id: string; handle: string }; userErrors: { field: string[]; message: string }[] }
     collectionUpdate?: { collection?: { id: string; handle: string }; userErrors: { field: string[]; message: string }[] }
-  }>(env.DEV_SHOPIFY_STORE_DOMAIN, env.DEV_ADMIN_ACCESS_TOKEN, mutation, variables as unknown as Record<string, unknown>)
+  }>(devCredentials(env), mutation, variables as unknown as Record<string, unknown>)
 
   if (result.errors) {
     return { handle: collection.handle, ok: false, errors: result.errors }
@@ -528,11 +549,11 @@ export interface CatalogSyncSummary {
  * observable via `wrangler tail` without aborting the whole run.
  */
 export async function runCatalogSync(env: CatalogSyncEnv): Promise<CatalogSyncSummary | null> {
-  if (!env.PROD_SHOPIFY_STORE_DOMAIN || !env.PROD_ADMIN_ACCESS_TOKEN) {
+  if (!hasAdminCredentials(prodCredentials(env))) {
     console.error(JSON.stringify({ level: 'error', event: 'catalog_sync.missing_prod_credentials' }))
     return null
   }
-  if (!env.DEV_SHOPIFY_STORE_DOMAIN || !env.DEV_ADMIN_ACCESS_TOKEN) {
+  if (!hasAdminCredentials(devCredentials(env))) {
     console.error(JSON.stringify({ level: 'error', event: 'catalog_sync.missing_dev_credentials' }))
     return null
   }

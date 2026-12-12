@@ -7,7 +7,7 @@ The Cloudflare Worker at `workers/shopify-proxy.ts` provides two server-side aut
 1. **Webhook receiver** — HMAC-verified Shopify webhook ingress
 2. **Scheduled backup** — daily Cron that snapshots products/collections, keeps a durable order archive with monthly accounting CSVs, and prunes old snapshots (all in R2)
 
-The Admin token (`SHOPIFY_ADMIN_ACCESS_TOKEN`) and webhook secret (`SHOPIFY_WEBHOOK_SECRET`) are stored as Cloudflare Worker secrets — never `VITE_`-prefixed, never in the repo.
+Admin API credentials and the webhook secret are Cloudflare Worker secrets, never `VITE_`-prefixed and never in the repo (see [Credentials](#credentials)). A failed nightly run is emailed (see [Failure alerts](#failure-alerts)).
 
 The Worker no longer proxies the Admin API: the storefront reads the Catalog through the Storefront API only ([ADR 0003](./adr/0003-catalog-reads-use-the-storefront-api-only.md)).
 
@@ -31,14 +31,51 @@ Cloudflare Worker (workers/shopify-proxy.ts)
 | Route/Trigger | Purpose | Guard |
 |---|---|---|
 | `POST /api/shopify/webhook` | Webhook receiver (`orders/create`, `inventory_levels/update`) | HMAC-SHA256 verification via Web Crypto, constant-time compare, 401 on mismatch |
-| `scheduled()` — Cron `0 3 * * *` | Daily backup export to R2 | try/catch with structured `console.error`; aborts cleanly if Admin token or R2 binding missing |
+| `scheduled()` — Cron `0 3 * * *` | Daily backup export to R2 | try/catch with structured `console.error`; stops if the Admin credentials or the R2 binding are missing; every failure is emailed to `ALERT_TO` |
+
+## Credentials
+
+Shopify stopped creating legacy custom apps (the kind that show a permanent
+`shpat_` token once) on 2026-01-01. New apps are made in the Dev Dashboard and
+use the client credentials grant: the Worker exchanges the app's client ID and
+secret for an Admin token that lives 24 hours, and asks again when it nears
+expiry (`workers/admin-auth.ts`). This only works when the app and the store are
+in the same Shopify organization and the app is installed on the store;
+otherwise the exchange fails with `shop_not_permitted` or `app_not_installed`,
+and the alert email names that code.
+
+| Secret | When |
+|---|---|
+| `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Normal case. `deploy.yml` passes them with `--secrets-file`: on dev the "dev-store" app's `E2E_SHOPIFY_CLIENT_ID`/`E2E_SHOPIFY_CLIENT_SECRET` (GitHub environment `dev`), in production `SHOPIFY_ADMIN_CLIENT_ID`/`SHOPIFY_ADMIN_CLIENT_SECRET` (GitHub environment `production`) |
+| `SHOPIFY_ADMIN_ACCESS_TOKEN` | Only for a legacy custom app made before 2026; wins over the client credentials when set. `wrangler secret put SHOPIFY_ADMIN_ACCESS_TOKEN --env <env>` |
+| `SHOPIFY_WEBHOOK_SECRET` | Only for webhooks made in Settings → Notifications. Webhooks the app subscribes are signed with its client secret, which the Worker uses when this is unset |
+
+Scopes for the production app: `read_products`, `read_orders`, and
+`read_all_orders` for history older than 60 days (below). Read only: the
+backup never writes to Shopify.
+
+## Failure alerts
+
+Any failed run (missing credentials or R2 binding, or any phase) logs
+`backup.failed` and emails `ALERT_TO` from `alerts@notify.houseofmornii.com`
+through the `ALERT_EMAIL` `send_email` binding: the store, the date, each failed
+phase with its error, and what was written. If the email itself fails it logs
+`backup.alert_failed`; without the binding it logs `backup.alert_not_configured`.
+
+The binding can only send to a verified Email Routing destination address
+(Cloudflare dashboard → Email Routing → Destination addresses). To change the
+recipient, verify the new address there, then set both `destination_address`
+and `ALERT_TO` in `wrangler.toml` for that environment.
+
+A run that never starts (the Worker or its Cron trigger deleted) sends nothing;
+`latest-backup` in `BACKUP_INDEX` going stale is the sign of that.
 
 ## Backup Export
 
 The nightly run (`runScheduledBackup` in `workers/shopify-proxy.ts`) has three
 independent phases. One failing does not skip the others; any failure is logged
-as `backup.failed` with the phase, and `latest-backup` is only updated after a
-fully successful run. See the diagram in
+as `backup.failed` with the phase and emailed, and `latest-backup` is only
+updated after a fully successful run. See the diagram in
 [18 — System Diagrams](./18-system-diagrams.md#3d-nightly-jobs-utc).
 
 ### 1. Catalogue snapshots
@@ -97,7 +134,7 @@ npm run test:backup-export
 npx tsx scripts/test-backup-export.ts
 ```
 
-Requires `SHOPIFY_ADMIN_ACCESS_TOKEN` and `SHOPIFY_STORE_DOMAIN` in `.env.local` (non-`VITE_`-prefixed).
+Requires `SHOPIFY_ADMIN_ACCESS_TOKEN` and `SHOPIFY_STORE_DOMAIN` in `.env.local` (non-`VITE_`-prefixed). The script does not do the client credentials exchange; the Worker does.
 
 ## Webhook Receiver
 
@@ -108,7 +145,7 @@ Requires `SHOPIFY_ADMIN_ACCESS_TOKEN` and `SHOPIFY_STORE_DOMAIN` in `.env.local`
 
 ### Webhook Registration
 
-Register in Shopify Admin → Settings → Notifications → Webhooks, or via Admin API:
+Prefer subscribing through the app (Admin API below, or the app's configuration): those webhooks are signed with the app's client secret, which the Worker already has. Webhooks made in Shopify Admin → Settings → Notifications → Webhooks are signed with a store-level key instead; set it as `SHOPIFY_WEBHOOK_SECRET`.
 
 ```graphql
 mutation {
@@ -124,9 +161,8 @@ mutation {
 
 ## Worker Security Model
 
-- Admin token and webhook secret never leave the Cloudflare edge (Worker secrets, never `VITE_`-prefixed)
-- CORS headers allow browser requests from the Pages-deployed frontend on the admin proxy route only
-- The admin proxy route rejects `mutation` operations (403) and only accepts `POST`
+- Admin credentials and the webhook secret never leave the Cloudflare edge (Worker secrets, never `VITE_`-prefixed)
+- Exchanged Admin tokens live only in the Worker's memory; failure messages keep only Shopify's short error code
 - The webhook route requires a valid HMAC-SHA256 signature (401 on mismatch/missing) and returns 200 quickly on success
 - All other paths return 404
 
@@ -134,46 +170,42 @@ mutation {
 
 ### First-Time Setup
 
-1. Create R2 bucket and KV namespace:
-   ```bash
-   npx wrangler r2 bucket create shopify-backups
-   npx wrangler kv namespace create BACKUP_INDEX
-   ```
-   Copy the returned KV namespace `id` into `wrangler.toml`'s `[[kv_namespaces]]` block.
+The R2 buckets (`shopify-backups-dev`, `shopify-backups-production`) and KV
+namespaces exist and are bound in `wrangler.toml`; both buckets are private (no
+`r2.dev` URL, no custom domain). For production:
 
-2. Set non-secret vars in `wrangler.toml` (`SHOPIFY_STORE_DOMAIN`) to production values.
-
-3. Provision Worker secrets out-of-band:
-   ```bash
-   npx wrangler secret put SHOPIFY_ADMIN_ACCESS_TOKEN
-   npx wrangler secret put SHOPIFY_WEBHOOK_SECRET
-   ```
-   - `SHOPIFY_ADMIN_ACCESS_TOKEN`: Requires `read_products` and `read_orders` scopes for backup export
-   - `SHOPIFY_WEBHOOK_SECRET`: Generate with `openssl rand -hex 32`
-
-4. Deploy manually to verify:
-   ```bash
-   npx wrangler deploy
-   ```
+1. In the Shopify Dev Dashboard, in the organization that owns the production
+   store, create an app with the read scopes above and install it on the store.
+2. Add its client ID and secret to the GitHub environment `production` as
+   `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET`.
+3. The next production deploy passes them to the Worker. Without them the deploy
+   warns and the first nightly run emails a `setup` failure.
 
 ### CI/CD
 
-Worker deployment is automated in `.github/workflows/deploy.yml` (gated to `main`) via `cloudflare/wrangler-action@v3` running `wrangler deploy`. Worker secrets are provisioned once out-of-band via `wrangler secret put` — never in CI logs.
+`.github/workflows/deploy.yml` deploys `shopify-automation-worker-dev` on every
+push to `dev` and `shopify-automation-worker-production` on `main`, with
+`.github/scripts/write-secrets-file.sh` writing the client credentials for
+`wrangler deploy --secrets-file`. Secrets left out of the file stay on the
+Worker, so a hand-set `SHOPIFY_ADMIN_ACCESS_TOKEN` or `SHOPIFY_WEBHOOK_SECRET`
+survives deploys.
 
 ## Key Files
 
 | File | Role |
 |---|---|
-| `workers/shopify-proxy.ts` | Cloudflare Worker router: admin proxy, webhook receiver, scheduled backup |
+| `workers/shopify-proxy.ts` | Cloudflare Worker: webhook receiver, scheduled backup, failure alert |
+| `workers/admin-auth.ts` | Admin tokens: permanent token or client credentials exchange, cached |
+| `workers/mail.ts` | Plain-text messages for the `send_email` binding (shared with the enquiry Worker) |
 | `workers/backup-queries.ts` | Paginated Admin API GraphQL queries for the product/collection snapshots |
 | `workers/order-archive.ts` | Incremental order archive and monthly accounting CSVs |
 | `workers/webhook.ts` | Webhook HMAC verification + topic dispatch |
 | `wrangler.toml` | Worker deployment config: entry, Cron trigger, R2/KV bindings, vars |
-| `.github/workflows/deploy.yml` | CI/CD: builds frontend, deploys to Pages, deploys the Worker (main only) |
+| `.github/workflows/deploy.yml` | CI/CD: tests, then deploys the Workers per environment (the storefront is `deploy-site.yml`) |
 
 ## Out of Scope
 
 - Any admin UI (merchant uses Shopify's own dashboard)
-- Write/mutation automation to Shopify (proxy route remains mutation-blocked; backups are read-only)
+- Write/mutation automation to Shopify (backups are read-only)
 - Automated restore tooling (backups are captured now; a restore script is a future iteration)
 - External notification integrations beyond the log-based stub in `webhook.ts`
