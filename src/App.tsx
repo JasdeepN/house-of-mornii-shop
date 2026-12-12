@@ -25,7 +25,10 @@ const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ defa
 const PolicyPage = lazy(() => import('@/pages/PolicyPage').then((m) => ({ default: m.PolicyPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m.CartPage })))
-const HealthPage = lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))
+// Internal diagnostics: only bundled into dev builds, never routed in production.
+const HealthPage = import.meta.env.DEV
+  ? lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))
+  : null
 const AccountPage = lazy(() => import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const AccountDetailsPage = lazy(() => import('@/pages/AccountDetailsPage').then((m) => ({ default: m.AccountDetailsPage })))
 const AddressesPage = lazy(() => import('@/pages/AddressesPage').then((m) => ({ default: m.AddressesPage })))
@@ -78,7 +81,7 @@ function AnimatedRoutes() {
             <Route path="/policies/shipping" element={<PolicyPage kind="shipping" />} />
             <Route path="/policies/privacy" element={<PolicyPage kind="privacy" />} />
             <Route path="/policies/terms" element={<PolicyPage kind="terms" />} />
-            <Route path="/_health" element={<HealthPage />} />
+            {HealthPage && <Route path="/_health" element={<HealthPage />} />}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>

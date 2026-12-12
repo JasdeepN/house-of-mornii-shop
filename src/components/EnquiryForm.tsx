@@ -106,7 +106,7 @@ export function EnquiryForm({ kind, product, className }: EnquiryFormProps) {
       .then((api) => {
         const container = widgetRef.current
         if (cancelled || !container) return
-        const sizeFor = () => (container.clientWidth < TURNSTILE_NORMAL_WIDTH ? 'compact' : 'normal')
+        const sizeFor = (): 'compact' | 'normal' => (container.clientWidth < TURNSTILE_NORMAL_WIDTH ? 'compact' : 'normal')
         let size = sizeFor()
         const draw = () => {
           widgetId.current = api.render(container, {

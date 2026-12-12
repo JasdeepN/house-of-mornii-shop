@@ -63,6 +63,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Quality gates. They sit in this workflow because the production gate
+      # (require-dev-green.sh) only trusts a green Deploy site run on dev.
+      # `npm run build` skips type-checking, hence the separate step.
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc -p tsconfig.json --noEmit
+
+      - name: Unit tests
+        run: npm run test:run
+
       - name: Build
         run: npm run build
 
