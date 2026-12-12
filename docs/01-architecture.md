@@ -2,7 +2,7 @@
 
 ## Overview
 
-House of Mornii Shop is a luxury e-commerce storefront for a heritage-inspired jewelry brand. The application combines a static-site-like development experience with dynamic Shopify integration, supporting three operational modes that allow full functionality from prototype to production.
+House of Mornii Shop is a luxury e-commerce storefront for a heritage-inspired jewelry brand. The application combines a static-site-like development experience with dynamic Shopify integration, It always runs against a real Shopify store (there is no demo mode). For the whole system, including the Cloudflare Workers, storage and delivery pipeline, see [18 — System Diagrams](./18-system-diagrams.md).
 
 ```mermaid
 graph TB
@@ -10,38 +10,36 @@ graph TB
         UI[React 19 UI Layer]
         Router[React Router DOM 7]
         State[State Management]
-        Style[Tailwind CSS 4 + SCSS]
-        Anim[Framer Motion]
     end
 
     subgraph StateLayer["State Layer"]
         CartCtx[CartContext Provider]
+        Customer[Customer session hooks]
         TanStack[TanStack Query Cache]
-        Local[(localStorage)]
+        Local[(localStorage: cart id)]
     end
 
-    subgraph Shopify["Shopify Storefront API v2026-01"]
-        GraphQL[GraphQL Endpoint]
-        Cols[Collections]
-        Prods[Products]
-        Carts[Carts]
+    subgraph Edge["Cloudflare Workers (same origin)"]
+        Session["/api/customer/*"]
+        Enquiry["/api/enquiry"]
     end
 
-    subgraph Demo["Demo Data Layer"]
-        Fixtures[Fixture Products/Collections]
+    subgraph Shopify["Shopify"]
+        SF[Storefront API: catalogue, carts]
+        CA[Customer Account API]
+        Checkout[Hosted checkout]
     end
 
     UI --> Router
     UI --> State
     State --> CartCtx
+    State --> Customer
     State --> TanStack
     CartCtx --> Local
-    TanStack --> Shopify
-    TanStack --> Demo
-    Shopify --> GraphQL
-    GraphQL --> Cols
-    GraphQL --> Prods
-    GraphQL --> Carts
+    TanStack --> SF
+    Customer --> Session --> CA
+    UI --> Enquiry
+    CartCtx -->|checkoutUrl| Checkout
 ```
 
 ## Tech Stack
@@ -210,18 +208,14 @@ Shopify credential validation happens at module load in [`src/lib/shopify/client
 
 ```mermaid
 flowchart LR
-    TS[TypeScript tsc] --> Vite[Vite Build]
+    Start([vite build]) --> Check{"NODE_ENV = production<br/>and DEPLOY_ENV != dev?"}
+    Check -- no --> Vite[Vite build]
+    Check -- yes --> Creds{"Shopify credentials<br/>present?"}
+    Creds -- no --> Fail["Abort: exit 1"]
+    Creds -- yes --> Placeholder{"Placeholder<br/>domain?"}
+    Placeholder -- yes --> Fail
+    Placeholder -- no --> Vite
     Vite --> Dist[dist/ output]
-    
-    subgraph Guard["Build Guards"]
-        Check{NODE_ENV<br>=production?}
-        |-- Yes --> Creds{Credentials<br>present?}
-        Creds |-- No --> Fail[Abort: exit 1]
-        Creds |-- Yes --> Placeholder{Placeholder<br>domain?}
-        Placeholder |-- Yes --> Fail
-        Placeholder |-- No --> Vite
-        |-- No --> Vite
-    end
 ```
 
 Production builds include a guard that aborts if Shopify credentials are missing or contain placeholder values, preventing broken deployments (there is no demo-mode fallback to fall back to).

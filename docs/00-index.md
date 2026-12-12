@@ -23,6 +23,8 @@ Welcome to the House of Mornii Shop application documentation. This documentatio
 | [15 - Production Readiness Audit](./15-production-readiness-audit.md) | Blockers/warnings audit before production launch |
 | [16 - End-to-End Tests](./16-end-to-end-tests.md) | Playwright journeys, tiers, local and CI runs, test data, session refresh |
 | [17 - Enquiries](./17-enquiries.md) | Enquiry form and Worker: checks, email, Email Routing and Turnstile setup, secrets, testing delivery |
+| [18 - System Diagrams](./18-system-diagrams.md) | Context, containers, data flows, where data lives, delivery pipeline, environments (Mermaid) |
+| [19 - Roadmap](./19-roadmap.md) | Open items: before launch, soon after, and after full functionality (automated reports) |
 
 ## Documentation Structure
 

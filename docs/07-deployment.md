@@ -201,13 +201,16 @@ End-to-end tests (see [16 - End-to-End Tests](./16-end-to-end-tests.md)):
 
 ```mermaid
 flowchart LR
-    PR[Pull Request] --> Lint[ESLint]
-    Lint --> Test[Vitest Tests]
-    Test --> Build[Vite Build]
-    Build --> Deploy[Deploy to Cloudflare Preview]
-    Deploy --> E2E[Playwright E2E]
-    E2E --> Merge[Merge or Fail]
+    Dev[push to dev] --> Gates[lint, type-check, unit tests]
+    Gates --> Build[build + deploy dev]
+    Build --> E2E[full end-to-end suite on dev.houseofmornii.com]
+    E2E --> Main[merge to main]
+    Main --> Gate{same tree green on dev?}
+    Gate -- yes --> Prod[deploy production + read-only end-to-end]
+    Gate -- no --> Stop[refuse]
 ```
+
+The full pipeline, with the Workers, is in [18 — System Diagrams](./18-system-diagrams.md#5-delivery-pipeline).
 
 ## Deployment Checklist
 
