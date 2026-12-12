@@ -29,18 +29,19 @@ Complete all items in order. Each section must be fully checked before proceedin
 - [ ] Contact page email address confirmed deliverable
 - [ ] FAQ entries reviewed and accurate
 - [ ] Footer links all resolve (Privacy Policy, Terms of Service, Return Policy)
-- [ ] Privacy Policy page created in Shopify and linked
+  - The footer lists every policy published in Shopify Admin → Settings → Policies (via the Storefront API `shop` query). A policy that is not published there does not appear.
+- [ ] Privacy, Refund, Shipping and Terms policies written and published in Shopify Admin
 - [ ] All collection and product descriptions proofread
 
 ---
 
 ## Phase 3: Brand Assets
 
-- [ ] `public/og-image.png` — 1200×630 branded PNG (for social sharing previews)
-  - Design source: `public/og-image.svg` — export to PNG at 2x resolution
+- [x] `public/og-image.png` — 1200×630 branded PNG (for social sharing previews)
+  - Rendered from `public/og-image.svg` with the Cinzel brand font. Replace with final art if the business supplies it.
   - Validate at: https://developers.facebook.com/tools/debug/ and https://cards-dev.twitter.com/validator
-- [ ] Favicon set: `public/favicon.ico` + `public/favicon.svg`
-- [ ] Apple touch icon: `public/apple-touch-icon.png` (180×180)
+- [x] Favicon set: `public/favicon.ico`, `public/favicon-32.png`, `public/icon-192.png`, `public/icon-512.png`, `public/site.webmanifest` (gold Cinzel "M" monogram — placeholder until a final logo mark exists)
+- [x] Apple touch icon: `public/apple-touch-icon.png` (180×180)
 - [ ] Logo and brand lockup in final format
 
 ---
@@ -49,9 +50,18 @@ Complete all items in order. Each section must be fully checked before proceedin
 
 - [ ] `.env.local` set up with real Shopify credentials; `npm run dev` loads live products
 - [ ] All GitHub secrets configured (see [deployment-runbook.md](deployment-runbook.md#first-time-ci-setup))
-- [ ] `npm run build` passes cleanly (no TypeScript errors, no build warnings)
-- [ ] `npm run test:run` — all 75+ unit tests pass
+- [x] `npm run build` passes cleanly (no TypeScript errors, no build warnings) — vendor code is split into cached chunks; the app chunk is ~68 KB gzip
+- [x] Deploy workflow runs lint, type-check and unit tests before building (`.github/workflows/deploy-site.yml`)
+- [x] `npm run test:run` — all unit tests pass (136 as of 2026-12-12)
 - [ ] E2E smoke tests pass against staging: `E2E_BASE_URL=https://staging-url npm run test:e2e`
+
+---
+
+## Phase 4b: Customer Accounts
+
+- [x] Password-reset emails land on a working page: `/account/reset/{id}/{token}` (`src/pages/ResetPasswordPage.tsx`). The token is kept out of analytics page paths.
+- [ ] In Shopify Admin, send yourself a password reset and confirm the email link opens `https://houseofmornii.com/account/reset/...` (if it points at the `myshopify.com` domain instead, set houseofmornii.com as the store's primary domain or edit the email template's link)
+- [x] `/_health` diagnostics page is only included in dev builds; production serves the 404 page there
 
 ---
 
@@ -64,7 +74,8 @@ Complete all items in order. Each section must be fully checked before proceedin
 - [ ] `useSEO` hook sets correct `og:title` / `og:description` per page (test on product and collection pages)
 - [ ] `og:image` shows correctly in Facebook link preview and Twitter/X card debugger
 - [ ] `public/sitemap.xml` updated with final domain URL (`https://houseofmornii.com`)
-- [ ] `public/robots.txt` allows crawling (confirm it's not blocking `/`)
+- [x] `public/robots.txt` allows crawling of `/` and keeps `/cart` and `/account` out of the index
+- [x] Home page has a single `<h1>` (the hero brand lockup)
 - [ ] Google Search Console property created and `sitemap.xml` submitted
 - [ ] Canonical URLs resolve correctly (no `www.` vs non-`www.` split)
 
@@ -72,7 +83,7 @@ Complete all items in order. Each section must be fully checked before proceedin
 
 ## Phase 6: Domain & TLS
 
-- [ ] Custom domain `houseofmornii.com` pointed to Cloudflare Pages (CNAME or proxied A record)
+- [ ] Custom domain `houseofmornii.com` attached to the `prod-hom` Worker (Workers static assets) (CNAME or proxied A record)
 - [ ] `www.houseofmornii.com` resolves with a redirect to the apex domain (or vice versa — pick one canonical)
 - [ ] TLS/HTTPS works on both `www` and apex — no browser warnings
 - [ ] Cloudflare **Always Use HTTPS** enabled
@@ -82,12 +93,13 @@ Complete all items in order. Each section must be fully checked before proceedin
 
 ## Phase 7: Security & Performance
 
-- [ ] `public/_headers` security headers active (CSP, HSTS, X-Frame-Options, etc.)
+- [ ] `public/_headers` security headers active (CSP, HSTS, X-Frame-Options, etc.) — Workers static assets read `_headers`; confirm on the live domain with `E2E_BASE_URL=https://houseofmornii.com npm run test:e2e -- e2e/security-headers.spec.ts`
+  - CSP allows GA4's regional collection hosts (`*.google-analytics.com`, `*.analytics.google.com`) and the Meta Pixel. If `VITE_NEWSLETTER_ENDPOINT` is set to another origin, add that origin to `connect-src`.
 - [ ] HTTPS redirect in place (no HTTP access possible)
 - [ ] Storefront API token has minimum required scopes only
 - [ ] PageSpeed Insights score ≥ 85 on mobile: https://pagespeed.web.dev/
 - [ ] Largest Contentful Paint (LCP) < 2.5s on mobile (home page)
-- [ ] Total bundle size: `npm run build` — JS chunk < 350 KB gzip
+- [x] Total bundle size: `npm run build` — JS chunk < 350 KB gzip (largest is vendor-react at ~74 KB gzip)
 - [ ] Images are served via Cloudflare CDN (check response headers for `cf-cache-status`)
 - [ ] No browser console errors in production build (`npm run preview`)
 
@@ -105,7 +117,7 @@ Run immediately after deploying to production domain:
 - [ ] Checkout button redirects to Shopify-hosted checkout over HTTPS
 - [ ] Contact page form submits (or mailto link opens)
 - [ ] Mobile layout: check on iOS Safari and Android Chrome
-- [ ] 404 page shows branded error page (not a blank white page)
+- [ ] 404 page shows branded error page (not a blank white page) — implemented (`src/pages/NotFoundPage.tsx`, marked `noindex`); confirm on production
 
 Run automated E2E: `E2E_BASE_URL=https://houseofmornii.com npm run test:e2e`
 

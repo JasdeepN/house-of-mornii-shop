@@ -82,6 +82,21 @@ const CART_FRAGMENT = `
   ${IMAGE_FRAGMENT}
 `
 
+// ─── Shop Policies ───────────────────────────────────────────────────────────
+// Legal policies are authored in Shopify Admin (Settings → Policies) and hosted
+// by Shopify; the storefront only links to them.
+
+export const SHOP_POLICIES_QUERY = `
+  query ShopPolicies {
+    shop {
+      privacyPolicy { title handle url }
+      refundPolicy { title handle url }
+      shippingPolicy { title handle url }
+      termsOfService { title handle url }
+    }
+  }
+`
+
 // ─── Collection Queries ──────────────────────────────────────────────────────
 
 export const COLLECTIONS_QUERY = `

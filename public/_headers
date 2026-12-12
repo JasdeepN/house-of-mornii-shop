@@ -13,8 +13,10 @@
   Cross-Origin-Resource-Policy: same-origin
 
   # Content Security Policy
-  # Note: script-src includes GA4 and Meta Pixel domains for optional analytics.
-  # Remove those domains if analytics are disabled.
+  # Note: script-src/connect-src include the GA4 and Meta Pixel hosts used by
+  # src/lib/analytics.ts. GA4 sends hits to regional hosts
+  # (e.g. region1.google-analytics.com), hence the wildcards. Storefront API
+  # calls go to *.myshopify.com; product images come from cdn.shopify.com (https:).
   #
   # H2 (known gap): style-src retains 'unsafe-inline' because Framer Motion and
   # several components apply inline style={{}} at runtime, and Tailwind/shadcn
@@ -24,4 +26,4 @@
   # of any HTML rendered via dangerouslySetInnerHTML) rather than a fix — do not
   # remove 'unsafe-inline' without first migrating Framer Motion usages to CSS
   # classes/variables and verifying no inline styles remain.
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://www.google-analytics.com https://js.facebook.net https://snap.licdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' https://*.myshopify.com https://www.google-analytics.com https://api.facebook.com https://www.googletagmanager.com https://pixel.facebook.com https://px.ads.linkedin.com; frame-src https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.myshopify.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net; frame-src https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests

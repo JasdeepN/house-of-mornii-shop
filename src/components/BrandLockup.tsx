@@ -4,13 +4,16 @@ interface BrandLockupProps {
   /** Scale the lockup: 'sm' for navbar, 'lg' for hero */
   size?: 'sm' | 'lg' | 'xl'
   className?: string
+  /** Render as the page heading (the home page hero) instead of a plain div. */
+  as?: 'div' | 'h1'
 }
 
-export function BrandLockup({ size = 'sm', className }: BrandLockupProps) {
+export function BrandLockup({ size = 'sm', className, as: Tag = 'div' }: BrandLockupProps) {
   return (
-    <div
+    <Tag
       className={cn('flex flex-col items-center leading-none select-none', className)}
-      style={{ WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale' }}
+      // fontFamily: inherit keeps the global h1 (Cinzel) rule from restyling the lockup.
+      style={{ WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale', fontFamily: 'inherit' }}
     >
       <span
         className={cn(
@@ -21,6 +24,8 @@ export function BrandLockup({ size = 'sm', className }: BrandLockupProps) {
       >
         House of
       </span>
+      {/* Flex ignores this space visually; it keeps the heading text "House of Mornii". */}
+      {' '}
       <span
         className={cn(
           'font-script',
@@ -30,6 +35,6 @@ export function BrandLockup({ size = 'sm', className }: BrandLockupProps) {
       >
         Mornii
       </span>
-    </div>
+    </Tag>
   )
 }

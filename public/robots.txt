@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /cart
+Disallow: /account
 
 Sitemap: https://houseofmornii.com/sitemap.xml

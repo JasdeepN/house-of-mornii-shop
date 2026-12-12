@@ -25,7 +25,12 @@ const ProductPage = lazy(() => import('@/pages/ProductPage').then((m) => ({ defa
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })))
 const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m.CartPage })))
-const HealthPage = lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))
+// Internal diagnostics: only bundled into dev builds, never routed in production.
+const HealthPage = import.meta.env.DEV
+  ? lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))
+  : null
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
 const AccountPage = lazy(() => import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const AccountDetailsPage = lazy(() => import('@/pages/AccountDetailsPage').then((m) => ({ default: m.AccountDetailsPage })))
 const AddressesPage = lazy(() => import('@/pages/AddressesPage').then((m) => ({ default: m.AddressesPage })))
@@ -51,9 +56,11 @@ function RouteLoader() {
 function AnimatedRoutes() {
   const location = useLocation()
 
-  // Track page views on route change
+  // Track page views on route change. Password-reset links carry a secret
+  // token in the path, so only the route prefix is reported.
   useEffect(() => {
-    trackPageView(location.pathname, document.title)
+    const path = location.pathname.startsWith('/account/reset/') ? '/account/reset' : location.pathname
+    trackPageView(path, document.title)
   }, [location.pathname])
 
   return (
@@ -74,7 +81,9 @@ function AnimatedRoutes() {
             <Route path="/account/addresses" element={<AddressesPage />} />
             <Route path="/account/orders" element={<OrdersPage />} />
             <Route path="/account/orders/:orderNumber" element={<OrderDetailPage />} />
-            <Route path="/_health" element={<HealthPage />} />
+            <Route path="/account/reset/:id/:token" element={<ResetPasswordPage />} />
+            {HealthPage && <Route path="/_health" element={<HealthPage />} />}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </PageTransition>

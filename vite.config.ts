@@ -43,6 +43,22 @@ export default defineConfig({
       '@': resolve(projectRoot, 'src')
     }
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Split stable third-party code out of the app chunk so a deploy only
+        // invalidates the (small) app bundle in visitors' caches.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'vendor-react'
+          if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion-')) return 'vendor-motion'
+          if (id.includes('node_modules/@radix-ui')) return 'vendor-radix'
+          if (id.includes('node_modules/@tanstack') || id.includes('node_modules/@shopify')) return 'vendor-data'
+          if (id.includes('node_modules/@phosphor-icons')) return 'vendor-icons'
+        },
+      },
+    },
+  },
   server: {
     watch: {
       usePolling: true,

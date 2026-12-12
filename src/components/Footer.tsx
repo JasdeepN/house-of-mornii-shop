@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { OrnamentalDivider } from '@/components/OrnamentalBorder'
 import { TrustBadges } from '@/components/TrustBadges'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
+import { useShopPolicies } from '@/lib/shopify'
 
 const footerLinks = [
   { label: 'SHOP', href: '/shop' },
@@ -12,6 +13,8 @@ const footerLinks = [
 ]
 
 export function Footer() {
+  const { data: policies = [] } = useShopPolicies()
+
   return (
     <footer className="glass-panel glass-panel--full glass-panel--flat rounded-t-none relative z-50">
       <div className="container mx-auto px-6 lg:px-20 py-10">
@@ -52,6 +55,19 @@ export function Footer() {
         <OrnamentalDivider className="my-6" />
 
         <div className="text-center">
+          {policies.length > 0 && (
+            <nav aria-label="Store policies" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-3">
+              {policies.map((policy) => (
+                <a
+                  key={policy.handle}
+                  href={policy.url}
+                  className="text-xs tracking-[0.1em] text-muted-foreground hover:text-accent transition-colors"
+                >
+                  {policy.title}
+                </a>
+              ))}
+            </nav>
+          )}
           <p className="text-xs footer-copyright text-muted-foreground/70 leading-relaxed">
             © {new Date().getFullYear()} House of Mornii. All rights reserved.
             {' '}Heritage-inspired costume jewellery for life's most precious moments.

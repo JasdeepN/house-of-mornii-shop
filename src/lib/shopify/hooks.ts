@@ -10,6 +10,7 @@ import {
   COLLECTION_BY_HANDLE_QUERY,
   PRODUCT_BY_HANDLE_QUERY,
   PRODUCTS_QUERY,
+  SHOP_POLICIES_QUERY,
 } from './queries'
 
 // Admin API query variants (proxied through Cloudflare Worker for security)
@@ -313,4 +314,38 @@ export function useRelatedProducts(
     products,
     isLoading: !collection && !!collectionHandle,
   }
+}
+
+// ─── Shop Policies ───────────────────────────────────────────────────────────
+
+export interface ShopPolicyLink {
+  title: string
+  handle: string
+  url: string
+}
+
+interface ShopPoliciesResponse {
+  shop: {
+    privacyPolicy: ShopPolicyLink | null
+    refundPolicy: ShopPolicyLink | null
+    shippingPolicy: ShopPolicyLink | null
+    termsOfService: ShopPolicyLink | null
+  }
+}
+
+/**
+ * Legal policies published in Shopify Admin. Policies the store has not
+ * published come back null from Shopify and are left out of the list.
+ */
+export function useShopPolicies() {
+  return useQuery({
+    queryKey: ['shop-policies'],
+    queryFn: async () => {
+      const { shop } = await shopifyFetch<ShopPoliciesResponse>(SHOP_POLICIES_QUERY)
+      return [shop.privacyPolicy, shop.refundPolicy, shop.shippingPolicy, shop.termsOfService].filter(
+        (p): p is ShopPolicyLink => Boolean(p?.url),
+      )
+    },
+    staleTime: 60 * 60 * 1000,
+  })
 }

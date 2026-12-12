@@ -55,7 +55,7 @@ export function HeroSection() {
               initial="hidden"
               animate="visible"
             >
-              <BrandLockup size="xl" />
+              <BrandLockup size="xl" as="h1" />
             </motion.div>
 
             {/* Tagline with flanking lines */}
