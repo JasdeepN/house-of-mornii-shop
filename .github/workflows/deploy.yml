@@ -106,6 +106,28 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/enquiry-secrets.json"
 
+      # E2E mailbox Worker (dev only) — receives the test Customer's sign-in codes
+      # through Email Routing. Skipped until its KV namespace id is filled in
+      # (see the setup steps in wrangler.e2e-mailbox.toml).
+      - name: Check the E2E mailbox Worker is configured
+        id: mailbox
+        run: |
+          if grep -q '"SET_ME"' wrangler.e2e-mailbox.toml; then
+            echo "::notice::E2E mailbox Worker not deployed: set its KV namespace id in wrangler.e2e-mailbox.toml"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy E2E mailbox Worker (dev)
+        if: steps.mailbox.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.151.1"
+          command: deploy -c wrangler.e2e-mailbox.toml --env dev
+
   # ---------------------------------------------------------------------
   # Production — every push to `main`
   # ---------------------------------------------------------------------

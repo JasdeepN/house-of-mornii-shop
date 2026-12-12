@@ -1,7 +1,8 @@
 import type { BrowserContext } from '@playwright/test'
 import { requireDevTarget, requireEnv } from './env'
 
-export const TEST_CUSTOMER_EMAIL = 'jasdeepn4+hom-e2e@gmail.com'
+// Delivered to the E2E mailbox Worker (workers/e2e-mailbox.ts) by Email Routing.
+export const TEST_CUSTOMER_EMAIL = 'hom-e2e@houseofmornii.com'
 
 /** Adds the saved Customer session cookie for dev.houseofmornii.com to the context. */
 export async function useTestCustomerSession(context: BrowserContext): Promise<void> {

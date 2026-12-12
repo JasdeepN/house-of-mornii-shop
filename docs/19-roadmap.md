@@ -17,7 +17,7 @@ features are locked down.
 | Item | Why | Notes |
 |---|---|---|
 | Set the production Customer Account API `CLIENT_ID` | `wrangler.customer-session.toml` has `CLIENT_ID = "SET_ME"` for production, so Customer sign-in fails on houseofmornii.com | From Shopify Admin → Settings → Customer accounts (Headless) for the production store |
-| Refresh the saved end-to-end Customer session | Sessions expire 30 days after the last token refresh; the dev run of 2026-12-12 failed its 4 signed-in journeys because of it, and production deploys need a green dev run | `npm run e2e:session -- --github` (emails a one-time code to the test Customer) |
+| Set up the E2E mailbox, then refresh the saved Customer session | Sessions expire 30 days after the last token refresh; the dev runs of 2026-12-12 failed their signed-in journeys because of it, and production deploys need a green dev run | The three setup steps in [16](./16-end-to-end-tests.md#the-e2e-mailbox), then `npm run e2e:session -- --github` from your own machine |
 | Publish store policies in Shopify | The policy pages and footer read them from Shopify | Shopify Admin → Settings → Policies |
 | Set analytics IDs and contact email | `VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`, `VITE_CONTACT_EMAIL` | The CSP already allows GA4 and Meta Pixel |
 

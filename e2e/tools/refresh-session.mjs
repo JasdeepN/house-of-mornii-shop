@@ -2,17 +2,54 @@
 // Refreshes the saved Customer session that the dev-only end-to-end journeys use.
 //   npm run e2e:session               saves E2E_CUSTOMER_SESSION to .env.e2e.local
 //   npm run e2e:session -- --github   also stores it as the GitHub "dev" environment secret
-// Shopify emails a one-time code to the test Customer; type it here within 10 minutes
-// (the customer-session Worker's sign-in window).
+// Shopify emails a one-time code to the test Customer. When the E2E mailbox Worker
+// is set up (wrangler.e2e-mailbox.toml), the code is read from its KV through your
+// Wrangler login and nothing needs typing; otherwise, or if no code arrives within
+// 3 minutes, type it here within 10 minutes (the customer-session Worker's sign-in window).
 import { chromium } from '@playwright/test'
 import { createInterface } from 'node:readline/promises'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 
 const BASE = 'https://dev.houseofmornii.com'
-const EMAIL = 'jasdeepn4+hom-e2e@gmail.com'
+const EMAIL = 'hom-e2e@houseofmornii.com'
 const ENV_FILE = '.env.e2e.local'
 const COOKIE = 'hom_customer_session'
+const MAILBOX_CONFIG = 'wrangler.e2e-mailbox.toml'
+const MAILBOX_WAIT_MS = 3 * 60_000
+
+/** The mailbox Worker's KV namespace id, or null when it is not set up yet. */
+function mailboxNamespaceId() {
+  if (!existsSync(MAILBOX_CONFIG)) return null
+  const id = readFileSync(MAILBOX_CONFIG, 'utf8').match(/binding = "CODES"\s*\nid = "([^"]+)"/)?.[1]
+  return id && id !== 'SET_ME' ? id : null
+}
+
+/** Polls the mailbox for a code that arrived after `since`; null if none comes in time. */
+async function codeFromMailbox(since) {
+  const id = mailboxNamespaceId()
+  if (!id) return null
+  console.log(`Waiting up to 3 minutes for the code to reach ${EMAIL}...`)
+  const deadline = Date.now() + MAILBOX_WAIT_MS
+  while (Date.now() < deadline) {
+    const out = spawnSync('npx', ['--yes', 'wrangler@4', 'kv', 'key', 'get', 'latest-code', '--namespace-id', id, '--remote'], {
+      encoding: 'utf8',
+    })
+    if (out.status !== 0) {
+      console.log('Could not read the mailbox (is Wrangler signed in? `npx wrangler login`).')
+      return null
+    }
+    try {
+      const stored = JSON.parse(out.stdout.trim())
+      if (/^\d{6}$/.test(stored.code) && Date.parse(stored.receivedAt) >= since) return stored.code
+    } catch {
+      // No code yet ("Value not found"), keep waiting.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5_000))
+  }
+  console.log('No code reached the mailbox in time.')
+  return null
+}
 
 const browser = await chromium.launch()
 try {
@@ -24,11 +61,16 @@ try {
   const email = page.locator('input[type="email"]:visible').first()
   await email.waitFor()
   if (!(await email.inputValue())) await email.fill(EMAIL)
+  // Allow for clock skew between this machine and Cloudflare.
+  const requestedAt = Date.now() - 30_000
   await email.press('Enter')
 
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const code = (await rl.question(`Shopify is emailing a 6-digit code to ${EMAIL}. Enter it within 10 minutes: `)).trim()
-  rl.close()
+  let code = await codeFromMailbox(requestedAt)
+  if (!code) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout })
+    code = (await rl.question(`Shopify is emailing a 6-digit code to ${EMAIL}. Enter it within 10 minutes: `)).trim()
+    rl.close()
+  }
   if (!/^\d{6}$/.test(code)) throw new Error('Expected a 6-digit code')
 
   const boxes = page.locator('input:visible')

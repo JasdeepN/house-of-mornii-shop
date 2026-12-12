@@ -115,7 +115,7 @@ It uploads the same two artifacts.
 - **Products.** Global setup (`e2e/support/global-setup.ts`, dev target only) calls `ensureTestProducts()`. It is idempotent: it creates or updates two Products tagged `hom-e2e` (handles `hom-e2e-one-variant`, `hom-e2e-two-variants`), publishes them to every sales channel, and waits until the Storefront API shows them. "Test – One Variant" costs $10.00 with untracked stock. "Test – Two Variants" has Gold at $20.00 (untracked) and Silver at $25.00 (tracked, quantity 0, so sold out). They stay on dev as ordinary content, in no Collection.
 - **Admin access.** `e2e/support/admin.ts` asks for a 24-hour token with the client credentials grant from the "dev-store" app's `E2E_SHOPIFY_CLIENT_ID` and `E2E_SHOPIFY_CLIENT_SECRET`, and caches it.
 - **Orders.** After checkout, the Order is verified, then tagged `hom-e2e`, cancelled (no refund, no Customer notice) and archived (`cancelAndArchiveOrder`). If the page never named the Order, a fallback finds open Orders for the test email created since the run began.
-- **Customer.** `jasdeepn4+hom-e2e@gmail.com`. The suite adds the saved `hom_customer_session` cookie; it renews with use.
+- **Customer.** `hom-e2e@houseofmornii.com`, a dev-store Customer whose mail goes to the E2E mailbox Worker (below), not to a person's inbox. The suite adds the saved `hom_customer_session` cookie; it renews with use.
 
 ## Refresh the saved session
 
@@ -125,7 +125,17 @@ The session lapses about 30 days after it was last renewed. The customer-session
 npm run e2e:session -- --github
 ```
 
-The tool opens the sign-in flow for the test Customer, then asks for the 6-digit code that Shopify emails to that inbox. Type it within 10 minutes: that is the customer-session Worker's sign-in window. It then checks that dev reports a session, writes `E2E_CUSTOMER_SESSION` to `.env.e2e.local`, and with `--github` also stores it as the secret on the `dev` environment (needs `gh` signed in). Without `--github` it only updates the local file.
+The tool opens the sign-in flow for the test Customer and needs the 6-digit code Shopify emails to it. With the E2E mailbox set up, it reads the code itself (through your Wrangler login, `npx wrangler login`) and nothing needs typing; otherwise, or if no code arrives within 3 minutes, it asks for it. A typed code must be entered within 10 minutes: that is the customer-session Worker's sign-in window.
+
+Run it from your own machine. Shopify's sign-in sits behind a Cloudflare bot check that stops browsers on data-centre IPs, which includes GitHub Actions runners and cloud sessions.
+
+### The E2E mailbox
+
+`workers/e2e-mailbox.ts` (dev only) receives mail for `hom-e2e@houseofmornii.com` through Cloudflare Email Routing, keeps only the 6-digit code in its own KV namespace for 10 minutes, and refuses mail for any other address. One-time setup, also listed in `wrangler.e2e-mailbox.toml`:
+
+1. `npx wrangler kv namespace create E2E_MAILBOX_CODES`, and put the id in `wrangler.e2e-mailbox.toml` (CI skips deploying the Worker until then).
+2. Cloudflare dashboard → houseofmornii.com → Email → Email Routing → Routing rules → create `hom-e2e@houseofmornii.com` with the action "Send to a Worker" → `e2e-mailbox-dev`.
+3. In the dev store's Shopify Admin, change the test Customer's email to `hom-e2e@houseofmornii.com`. It then checks that dev reports a session, writes `E2E_CUSTOMER_SESSION` to `.env.e2e.local`, and with `--github` also stores it as the secret on the `dev` environment (needs `gh` signed in). Without `--github` it only updates the local file.
 
 ## Known behaviours and why
 
