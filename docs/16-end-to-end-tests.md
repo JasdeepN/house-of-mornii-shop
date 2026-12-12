@@ -125,7 +125,7 @@ The session lapses about 30 days after it was last renewed. The customer-session
 npm run e2e:session -- --github
 ```
 
-The tool opens the sign-in flow for the test Customer and needs the 6-digit code Shopify emails to it. With the E2E mailbox set up, it reads the code itself (through your Wrangler login, `npx wrangler login`) and nothing needs typing; otherwise, or if no code arrives within 3 minutes, it asks for it. A typed code must be entered within 10 minutes: that is the customer-session Worker's sign-in window.
+The tool opens the sign-in flow for the test Customer and needs the 6-digit code Shopify emails to it. With the E2E mailbox set up, it reads the code itself (through your Wrangler login, `npx wrangler login`) and nothing needs typing; otherwise, or if no code arrives within 3 minutes, it asks for it. A typed code must be entered within 10 minutes: that is the customer-session Worker's sign-in window. It then checks that dev reports a session, writes `E2E_CUSTOMER_SESSION` to `.env.e2e.local`, and with `--github` also stores it as the secret on the `dev` environment (needs `gh` signed in). Without `--github` it only updates the local file.
 
 Run it from your own machine. Shopify's sign-in sits behind a Cloudflare bot check that stops browsers on data-centre IPs, which includes GitHub Actions runners and cloud sessions.
 
@@ -135,7 +135,7 @@ Run it from your own machine. Shopify's sign-in sits behind a Cloudflare bot che
 
 1. KV namespace `e2e-mailbox-codes-dev`, with its id in `wrangler.e2e-mailbox.toml`. Done.
 2. Cloudflare dashboard → houseofmornii.com → Email → Email Routing → Routing rules → create `hom-e2e@houseofmornii.com` with the action "Send to a Worker" → `e2e-mailbox-dev`.
-3. In the dev store's Shopify Admin, change the test Customer's email to `hom-e2e@houseofmornii.com`. It then checks that dev reports a session, writes `E2E_CUSTOMER_SESSION` to `.env.e2e.local`, and with `--github` also stores it as the secret on the `dev` environment (needs `gh` signed in). Without `--github` it only updates the local file.
+3. In the dev store's Shopify Admin, change the test Customer's email to `hom-e2e@houseofmornii.com`.
 
 ## Known behaviours and why
 
