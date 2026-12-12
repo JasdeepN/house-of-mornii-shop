@@ -88,4 +88,5 @@ v1.0 ships light only: `useTheme` always returns light and ignores stored prefer
 
 - Issues: GitHub via `gh`; see `docs/agents/issue-tracker.md`.
 - Domain: root `GLOSSARY.md` and `docs/adr/`; see `docs/agents/domain.md`.
+- Work in progress: `docs/agents/handoff.md` (production-readiness state, owner's rules for `dev` and `main`).
 - Deeper reference: `docs/00-index.md`, `PRD.md`.

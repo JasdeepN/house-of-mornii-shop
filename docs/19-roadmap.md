@@ -17,8 +17,9 @@ features are locked down.
 | Item | Why | Notes |
 |---|---|---|
 | Set the production Customer Account API `CLIENT_ID` | `wrangler.customer-session.toml` has `CLIENT_ID = "SET_ME"` for production, so Customer sign-in fails on houseofmornii.com | From Shopify Admin → Settings → Customer accounts (Headless) for the production store |
-| Set up the E2E mailbox, then refresh the saved Customer session | Sessions expire 30 days after the last token refresh; the dev runs of 2026-12-12 failed their signed-in journeys because of it, and production deploys need a green dev run | The three setup steps in [16](./16-end-to-end-tests.md#the-e2e-mailbox), then `npm run e2e:session -- --github` from your own machine |
+| Set up the E2E mailbox, then refresh the saved Customer session | Sessions expire 30 days after the last token refresh; the dev runs of 2026-12-12 failed their signed-in journeys because of it, and production deploys need a green dev run | Mailbox Worker, KV and routing rule are done. Left: change the dev test Customer's email to `hom-e2e@notify.houseofmornii.com`, then `npm run e2e:session -- --github` from your own machine |
 | Publish store policies in Shopify | The policy pages and footer read them from Shopify | Shopify Admin → Settings → Policies |
+| Make `contact@houseofmornii.com` receive mail | The apex MX is a Microsoft 365 placeholder (`ms54512463.msv1.invalid`) and Cloudflare reports Email Routing "misconfigured"; production enquiries go to contact@ | Finish Microsoft 365 setup, or route contact@ through Cloudflare Email Routing |
 | Set analytics IDs and contact email | `VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`, `VITE_CONTACT_EMAIL` | The CSP already allows GA4 and Meta Pixel |
 
 ## Soon after launch
