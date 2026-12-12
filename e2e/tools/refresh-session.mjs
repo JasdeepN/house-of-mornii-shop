@@ -12,7 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 
 const BASE = 'https://dev.houseofmornii.com'
-const EMAIL = 'hom-e2e@houseofmornii.com'
+const EMAIL = 'hom-e2e@notify.houseofmornii.com'
 const ENV_FILE = '.env.e2e.local'
 const COOKIE = 'hom_customer_session'
 const MAILBOX_CONFIG = 'wrangler.e2e-mailbox.toml'

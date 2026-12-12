@@ -1,7 +1,7 @@
 # wrangler.e2e-mailbox.toml — Mailbox for the end-to-end test Customer (dev only).
 #
 # Deploys workers/e2e-mailbox.ts. Email Routing hands it mail sent to
-# hom-e2e@houseofmornii.com; it keeps Shopify's sign-in code in KV for 10 minutes
+# hom-e2e@notify.houseofmornii.com; it keeps Shopify's sign-in code in KV for 10 minutes
 # so `npm run e2e:session` can refresh the saved Customer session unattended.
 # See docs/16-end-to-end-tests.md ("Refresh the saved session").
 #
@@ -11,11 +11,11 @@
 # One-time setup:
 #   1. KV namespace "e2e-mailbox-codes-dev" (created; id below). deploy.yml
 #      skips this Worker while the id reads SET_ME.
-#   2. Cloudflare dashboard → houseofmornii.com → Email → Email Routing →
-#      Routing rules → Create address: hom-e2e@houseofmornii.com,
-#      action "Send to a Worker", Worker "e2e-mailbox-dev".
+#   2. Email Routing rule hom-e2e@notify.houseofmornii.com → Worker
+#      "e2e-mailbox-dev" (created). It sits on notify., whose MX records point
+#      to Cloudflare; the apex MX belongs to the Microsoft 365 setup.
 #   3. Shopify Admin of the dev store → Customers → the test Customer →
-#      change the email to hom-e2e@houseofmornii.com.
+#      change the email to hom-e2e@notify.houseofmornii.com.
 
 name = "e2e-mailbox"
 main = "workers/e2e-mailbox.ts"
@@ -29,4 +29,4 @@ binding = "CODES"
 id = "a137f49c9e2a4670a5e3b1631b8da188"
 
 [env.dev.vars]
-MAILBOX_ADDRESS = "hom-e2e@houseofmornii.com"
+MAILBOX_ADDRESS = "hom-e2e@notify.houseofmornii.com"

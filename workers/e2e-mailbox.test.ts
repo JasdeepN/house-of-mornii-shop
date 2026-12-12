@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import mailbox, { findCode, CODE_KEY, CODE_TTL_SECONDS, type InboundEmail } from './e2e-mailbox'
 
-const ADDRESS = 'hom-e2e@houseofmornii.com'
+const ADDRESS = 'hom-e2e@notify.houseofmornii.com'
 
 function rawEmail({ subject, body, html }: { subject: string; body?: string; html?: string }): string {
   const headers = `From: Shop <mailer@shopify.com>\r\nTo: ${ADDRESS}\r\nSubject: ${subject}\r\nMIME-Version: 1.0\r\n`

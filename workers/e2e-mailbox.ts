@@ -1,7 +1,7 @@
 // workers/e2e-mailbox.ts — Mailbox for the end-to-end test Customer (dev only).
 //
 // Cloudflare Email Routing delivers mail for the test Customer's address
-// (hom-e2e@houseofmornii.com) to this Worker. It keeps only the 6-digit sign-in
+// (hom-e2e@notify.houseofmornii.com) to this Worker. It keeps only the 6-digit sign-in
 // code from Shopify's email, in KV for 10 minutes, so `npm run e2e:session` can
 // read it and refresh the saved Customer session without anyone opening an inbox.
 // Nothing else from the message is stored; mail for any other address is refused.
@@ -25,7 +25,7 @@ interface CodeStore {
 
 export interface MailboxEnv {
   CODES: CodeStore
-  /** The only address this Worker accepts, e.g. hom-e2e@houseofmornii.com */
+  /** The only address this Worker accepts, e.g. hom-e2e@notify.houseofmornii.com */
   MAILBOX_ADDRESS: string
 }
 
