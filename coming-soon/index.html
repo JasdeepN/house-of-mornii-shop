@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>House of Mornii · Coming soon</title>
+  <meta name="description" content="House of Mornii's online boutique opens soon." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="House of Mornii · Coming soon" />
+  <meta property="og:description" content="Our online boutique opens soon." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- The main site self-hosts Noto Serif Display; this page is text-only, so both fonts come from Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Noto+Serif+Display&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --background: oklch(0.924 0.027 78.2);
+      --foreground: oklch(0.335 0.045 193.0);
+      --muted-foreground: oklch(0.440 0.020 145.3);
+      --gold: oklch(0.649 0.077 83.8);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-align: center;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      animation: reveal 0.8s ease-out both;
+    }
+    h1 { margin: 0; line-height: 1; display: flex; flex-direction: column; align-items: center; font-weight: 400; }
+    .brand-title {
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-size: 0.875rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      margin-right: -0.28em; /* balance the trailing letter-spacing */
+    }
+    .brand-name {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(4.5rem, 16vw, 7rem);
+      line-height: 1.1;
+      color: var(--gold);
+    }
+    .ornament { display: block; margin: 1.75rem auto; width: 12rem; max-width: 60vw; height: auto; color: var(--gold); }
+    .coming-soon {
+      margin: 0;
+      font-family: 'Noto Serif Display', Georgia, 'Times New Roman', serif;
+      font-size: clamp(2rem, 7vw, 3rem);
+      font-weight: 400;
+      line-height: 1.15;
+    }
+    .lead { margin: 1rem 0 0; font-size: 1.0625rem; line-height: 1.6; max-width: 36ch; text-wrap: balance; }
+    footer { padding: 1.5rem; font-size: 0.875rem; color: var(--muted-foreground); }
+    @keyframes reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { main { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>
+      <span class="brand-title">House of</span>
+      <span class="brand-name">Mornii</span>
+    </h1>
+    <svg class="ornament" viewBox="0 0 192 16" aria-hidden="true" focusable="false">
+      <path d="M0 8h80M112 8h80" stroke="currentColor" stroke-width="1" fill="none" />
+      <path d="M96 1l7 7-7 7-7-7z" stroke="currentColor" stroke-width="1" fill="none" />
+      <circle cx="96" cy="8" r="1.75" fill="currentColor" />
+    </svg>
+    <p class="coming-soon">Coming soon</p>
+    <p class="lead">Our online boutique is on its way. We look forward to welcoming you.</p>
+  </main>
+  <footer>&copy; 2026 House of Mornii</footer>
+</body>
+</html>

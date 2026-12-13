@@ -14,6 +14,31 @@ this note covers the state, the decisions and the rules agreed with the owner.
   force-push.
 - No pull requests unless asked.
 
+## Production right now: coming-soon page
+
+Since 2026-12-13 `houseofmornii.com` and `www.` serve a one-page holding page
+(`coming-soon/`, config `wrangler.site.coming-soon.jsonc`), at the owner's request.
+Every path returns it with HTTP 200 and `noindex`. It is `prod-hom` version 5
+(`4abf0140-f2ef-4fac-bf10-562d6c7f77e8`), uploaded through the Cloudflare API.
+
+- **Launching means replacing it.** Any "Deploy site" run on `main` (a push to
+  `main` or a manual run) deploys the storefront over it. So a push to `main` that
+  is not the launch brings the shop back early; put the page back afterwards with
+  `npx wrangler deploy -c wrangler.site.coming-soon.jsonc`.
+- **To bring the old storefront back without a deploy**, deploy `prod-hom`
+  version 4 (`6aff8086-2c60-4d6a-840c-0459a23c4be4`, built from `main` on
+  2026-10-16): Cloudflare dashboard → Workers → `prod-hom` → Deployments, or
+  `npx wrangler rollback 6aff8086-2c60-4d6a-840c-0459a23c4be4 --name prod-hom`.
+- No production API Workers exist yet (`customer-session-production`,
+  `enquiry-production` and `shopify-automation-worker-production` have never
+  been deployed), so nothing else answers on `houseofmornii.com`.
+
+The owner's partner adds products in the dev store. Their step-by-step guide is
+a Claude doc in the owner's account ("Adding products to the House of Mornii dev
+site"). Open question for the owner: enter the real catalog in the production
+store instead, and let the nightly catalog sync copy it to dev (needs
+`PROD_CLIENT_ID`/`PROD_CLIENT_SECRET`, roadmap).
+
 ## Done (all on `dev`)
 
 | Commit | What |
@@ -22,6 +47,7 @@ this note covers the state, the decisions and the rules agreed with the owner.
 | `8de1e1f`, `af87aca` | Order archive in `workers/order-archive.ts`: R2 `orders/archive/YYYY-MM.json` plus monthly accounting CSVs in `reports/accounting/`. Snapshots kept 90 days (`BACKUP_RETENTION_DAYS`). Workers type-checked (`tsconfig.workers.json`). System diagrams (`docs/18`) and roadmap (`docs/19`). |
 | `1200bb6` onward | E2E mailbox Worker `workers/e2e-mailbox.ts`. It receives the Shopify sign-in code so `npm run e2e:session` can refresh the test session without anyone's inbox. |
 | Second session (branch `claude/backup-auth-alerts-20261212`) | The backup and catalog-sync Workers had **no secrets on Cloudflare**, so no backup had ever run (both R2 buckets were empty). Shopify no longer issues permanent tokens to new apps, so the Workers now take a Dev Dashboard app's client ID and secret and exchange them for 24-hour tokens (`workers/admin-auth.ts`). `deploy.yml` passes the dev store's "dev-store" app credentials to both dev Workers. A failed backup now emails `ALERT_TO` (`ALERT_EMAIL` binding). `e2e.yml` has a weekly schedule that runs the full suite on dev. |
+| Third session (branch `claude/coming-soon-20261213`) | Production replaced by the coming-soon page (above). Stray Worker `shopify-automation-worker` deleted. |
 
 Baseline after these: 66 test files pass, lint has 0 errors, and both type-checks
 are clean.

@@ -1,0 +1,17 @@
+// Coming-soon page for houseofmornii.com before launch. It replaces the
+// production storefront Worker's (prod-hom) assets with the coming-soon/ folder;
+// every path serves coming-soon/index.html. The custom domains stay attached.
+//
+// Put it up:  npx wrangler deploy -c wrangler.site.coming-soon.jsonc
+// Take it down: the next production deploy of the storefront (deploy-site.yml
+// on `main`) replaces it, or roll back to an earlier prod-hom version with
+// `npx wrangler rollback --name prod-hom` (Cloudflare dashboard: Workers >
+// prod-hom > Deployments).
+{
+  "name": "prod-hom",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./coming-soon",
+    "not_found_handling": "single-page-application"
+  }
+}
