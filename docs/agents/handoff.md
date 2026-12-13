@@ -98,11 +98,16 @@ are clean.
 
 ## Check next session
 
-- **First real backup on dev**: the 03:00 UTC run after the dev deploy of this
-  branch. Read `latest-backup` from KV `1ec1c137cb154caba663d2b6e223f3ad` and
-  list `shopify-backups-dev` through the Cloudflare connector. A failure should
-  have emailed the hotmail address. If the "dev-store" app lacks `read_orders`
-  or `read_products`, the email names the error.
+- **First real backup on dev: passed** (2026-12-13 03:00 UTC, done 03:00:31).
+  `latest-backup` reports 27 Products, 11 Collections and 31 Orders (month
+  2026-10, no backlog). `shopify-backups-dev` holds
+  `backups/2026-12-13/products.json`, `collections.json`,
+  `orders/archive/2026-10.json` and `reports/accounting/2026-10-*.csv`. The
+  "dev-store" app's scopes are enough.
+- **Signed-in e2e journeys fail** (checkout and sign-in, both viewports, since at
+  least `3036de1`): the saved `E2E_CUSTOMER_SESSION` looks expired. The owner
+  runs `npm run e2e:session` and updates the secret on the GitHub environment
+  `dev`. The other 127 journeys pass.
 - **Catalog sync on dev** still logs `catalog_sync.missing_prod_credentials`
   until the owner sets `PROD_CLIENT_ID`/`PROD_CLIENT_SECRET` (roadmap).
 - **Stray Worker** `shopify-automation-worker` (no env suffix, holding copies of
