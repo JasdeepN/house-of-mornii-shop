@@ -77,11 +77,12 @@ are clean.
   or `read_products`, the email names the error.
 - **Catalog sync on dev** still logs `catalog_sync.missing_prod_credentials`
   until the owner sets `PROD_CLIENT_ID`/`PROD_CLIENT_SECRET` (roadmap).
-- **Stray Worker** `shopify-automation-worker` (no env suffix) holds copies of
-  the enquiry secrets. Delete it once the owner agrees (roadmap).
+- **Stray Worker** `shopify-automation-worker` (no env suffix, holding copies of
+  the enquiry secrets) was deleted on 2026-12-13 with the owner's agreement.
 
-See `docs/19-roadmap.md` for the rest (policies, analytics IDs, backup-failure
-alert, `read_all_orders`, weekly scheduled e2e, automated reports).
+See `docs/19-roadmap.md` for the rest (policies, analytics IDs,
+`read_all_orders`, catalog-sync production credentials, error monitoring,
+automated reports).
 
 ## Session environment notes
 
@@ -95,8 +96,9 @@ alert, `read_all_orders`, weekly scheduled e2e, automated reports).
 - **GitHub:** secret values are never readable. Only workflows can use
   `CLOUDFLARE_API_TOKEN` and the `E2E_*` secrets.
 - **Stale branch:** `claude/optimistic-cray-01vqfr` (`d3b7a61`) is an early
-  main-based attempt that `dev` supersedes. Do not merge it; delete it when the
-  owner agrees. The other `claude/*` branches are already in `dev`.
+  main-based attempt that `dev` supersedes. The owner agreed to delete it, but
+  cloud sessions can only push to `dev`, so the owner deletes it. The other
+  `claude/*` branches are already in `dev`.
 - **Shopify:** the `shopify-plugin` skills are installed, but nothing in the
   session can edit Admin data. The `web-fetch` agent can read shopify.dev and
   help.shopify.com even though the container cannot.
