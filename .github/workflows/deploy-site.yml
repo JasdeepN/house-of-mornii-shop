@@ -33,6 +33,8 @@ jobs:
       # Shopify's hosted account pages (email and phone changes), per environment.
       VITE_SHOPIFY_ACCOUNT_URL: ${{ vars.VITE_SHOPIFY_ACCOUNT_URL }}
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      # Design mockups on /v1–/v3 (src/mockups): on for dev, empty for production, which leaves the code out.
+      VITE_MOCKUPS: ${{ github.ref_name == 'dev' && 'true' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

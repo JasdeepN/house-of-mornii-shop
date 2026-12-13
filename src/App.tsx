@@ -13,6 +13,7 @@ import { WelcomePopup } from '@/components/WelcomePopup'
 import { CustomerSessionProvider } from '@/lib/customer'
 import { SignInDialogProvider } from '@/context/SignInDialogContext'
 import { CartProvider } from '@/context/CartContext'
+import { MOCKUPS_ENABLED, MOCKUP_VERSIONS, mockupVersionOf } from '@/mockups/routing'
 
 // Route-level code splitting — each page loads on demand
 const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })))
@@ -28,6 +29,13 @@ const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m
 // Internal diagnostics: only bundled into dev builds, never routed in production.
 const HealthPage = import.meta.env.DEV
   ? lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))
+  : null
+// Design mockups on /v1–/v3: only bundled into dev builds and the `dev` deploy (VITE_MOCKUPS=true).
+const MockupRoutes = MOCKUPS_ENABLED
+  ? lazy(() => import('@/mockups/MockupRoutes').then((m) => ({ default: m.MockupRoutes })))
+  : null
+const MockupFooter = MOCKUPS_ENABLED
+  ? lazy(() => import('@/mockups/MockupFooter').then((m) => ({ default: m.MockupFooter })))
   : null
 const AccountPage = lazy(() => import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const AccountDetailsPage = lazy(() => import('@/pages/AccountDetailsPage').then((m) => ({ default: m.AccountDetailsPage })))
@@ -82,6 +90,8 @@ function AnimatedRoutes() {
             <Route path="/policies/privacy" element={<PolicyPage kind="privacy" />} />
             <Route path="/policies/terms" element={<PolicyPage kind="terms" />} />
             {HealthPage && <Route path="/_health" element={<HealthPage />} />}
+            {MockupRoutes &&
+              MOCKUP_VERSIONS.map((v) => <Route key={v} path={`/${v}/*`} element={<MockupRoutes />} />)}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
@@ -91,6 +101,9 @@ function AnimatedRoutes() {
 }
 
 function AppContent() {
+  const { pathname } = useLocation()
+  const inMockup = MockupFooter !== null && mockupVersionOf(pathname) !== null
+
   return (
     <>
       <div className="relative" style={{ zIndex: 2 }}>
@@ -99,7 +112,13 @@ function AppContent() {
         <main>
           <AnimatedRoutes />
         </main>
-        <Footer />
+        {inMockup && MockupFooter ? (
+          <Suspense fallback={null}>
+            <MockupFooter />
+          </Suspense>
+        ) : (
+          <Footer />
+        )}
       </div>
       <CartFlyout />
       <WelcomePopup />

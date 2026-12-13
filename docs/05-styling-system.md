@@ -28,6 +28,37 @@ graph TB
     Tailwind --> Components
 ```
 
+## Design Principles
+
+Every new design follows these, and stakeholder reviews judge options against them. The fixed brand rules (palette, fonts, teal bars, layout C card, no unconfirmed claims) are in `AGENTS.md` under Design.
+
+**Enforced already** (`e2e/read-only/launch-checks.spec.ts`):
+
+- WCAG 2.1 AA: text contrast at least 4.5:1, a visible focus ring on every control, a name on every icon-only button, reduced motion respected.
+- Phone first: no sideways scroll from 320px, touch targets at least 44x44px at 768px and below. Judge every option at 390px before 1440px.
+- Listing state lives in the URL, so Back works and a filtered list can be shared.
+
+**Follow in every new design:**
+
+1. **Photos carry the page.** Show the whole piece on one shared background and shape (the square panel), with a detail photo and one on a person for scale. A consistent set of photos improves the site more than any layout change.
+2. **Restraint reads as luxury.** One memorable element per page (for example an arch or a gold frame), generous space and few typefaces. No carousels, pop-ups or countdown timers.
+3. **Motion answers an action.** One entrance on the hero, plus feedback when a Shopper adds to the Bag or opens a panel. No fade-in on every section.
+4. **No surprises before checkout.** Price and availability are plain, choosing a colour shows that colour, Delivery and Returns link to the store's own policies, and "Ask about this piece" reaches a person.
+5. **Speed is part of the design.** The hero photo loads first at its shown size; other photos load lazily with a set size so nothing jumps; fonts stay self-hosted. Check Core Web Vitals (LCP, CLS, INP) before launch.
+6. **Search is on every page**, phones included.
+7. **Words stay consistent.** One name per action ("Add to bag", then "Added to bag"), "Bag" never "Cart" in Shopper-facing text, sentence case for labels, and error messages that say how to fix the problem.
+
+## Design Mockups (`/v1`, `/v2`, `/v3`)
+
+Throwaway versions of the home and product pages for the stakeholder's live review on `dev.houseofmornii.com`. They use the real catalog, Bag and enquiry form; every other page stays as it is.
+
+- `/v1`, `/v2`, `/v3` show a home page; `/vN/products/<handle>` shows a product page. Any other `/vN/...` path goes to the live page. Product cards inside a version link inside it.
+- Which option each version shows is set in `src/mockups/versions.ts` (the options are on the "House of Mornii UI options" design canvas): v1 Atelier window (home A, product A, footer A), v2 Teal salon (home B, product B, footer B), v3 Jharokha arch (home C, product B, footer B).
+- A bar at the bottom left switches version on the same page or opens the live page.
+- Only development builds and the `dev` deploy include them (`VITE_MOCKUPS=true` in `deploy-site.yml`); production builds leave the code out. Pages are `noindex`.
+- The product page leaves out Measurements, Set includes and Care until the Products have those details (#31).
+- Once the stakeholder picks, rebuild the winner in the real pages (test-first), then delete `src/mockups/`, its routes and footer switch in `src/App.tsx`, `linkBase` on `ProductCard` if unused, and the `VITE_MOCKUPS` line.
+
 ## Tailwind CSS 4 Setup
 
 ### Configuration
