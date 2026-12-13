@@ -5,11 +5,22 @@ import { cn } from '@/lib/utils'
 interface ProductGalleryProps {
   images: ShopifyImage[]
   title: string
+  /** The chosen Variant's photo: the gallery shows it, and moves to it when the Shopper picks another option. */
+  activeImageUrl?: string | null
 }
 
-export function ProductGallery({ images, title }: ProductGalleryProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const selectedImage = images[selectedIndex]
+const indexOf = (images: ShopifyImage[], url: string | null | undefined) =>
+  url ? Math.max(0, images.findIndex((i) => i.url === url)) : 0
+
+export function ProductGallery({ images, title, activeImageUrl }: ProductGalleryProps) {
+  const [selectedIndex, setSelectedIndex] = useState(() => indexOf(images, activeImageUrl))
+  const [shownFor, setShownFor] = useState(activeImageUrl)
+  // A new choice of Variant moves the gallery to its photo; a thumbnail click still picks any photo.
+  if (activeImageUrl !== shownFor) {
+    setShownFor(activeImageUrl)
+    if (activeImageUrl && images.some((i) => i.url === activeImageUrl)) setSelectedIndex(indexOf(images, activeImageUrl))
+  }
+  const selectedImage = images[Math.min(selectedIndex, images.length - 1)]
 
   if (images.length === 0) {
     return (

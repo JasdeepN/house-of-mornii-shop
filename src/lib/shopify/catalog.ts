@@ -2,7 +2,14 @@
 // Raw Storefront API shapes (./types) stay inside src/lib/shopify; the hooks in ./hooks map them through here.
 
 import { formatMoney } from './types'
-import type { ShopifyCollection, ShopifyImage, ShopifyMoney, ShopifyProduct, ShopifyProductVariant } from './types'
+import type {
+  ShopifyCollection,
+  ShopifyImage,
+  ShopifyMoney,
+  ShopifyOptionValue,
+  ShopifyProduct,
+  ShopifyProductVariant,
+} from './types'
 
 // ─── Domain shapes ────────────────────────────────────────────────────────────
 
@@ -51,9 +58,17 @@ export interface ProductSummary {
 }
 
 /** A Product with everything its page needs. */
+/** The colour or picture a merchant set for an option value in Shopify. */
+export interface OptionSwatch {
+  /** A CSS colour such as `#D4AF37`, or null. */
+  color: string | null
+  imageUrl: string | null
+}
+
 export interface Product extends ProductSummary {
   descriptionHtml: string
-  options: { name: string; values: string[] }[]
+  /** `swatches` holds only the values that have one; it is absent or empty when none do. */
+  options: { name: string; values: string[]; swatches?: Record<string, OptionSwatch> }[]
   variants: Variant[]
   /** The first Collection the Product belongs to, or null. */
   primaryCollection: { handle: string; title: string } | null
@@ -273,10 +288,36 @@ export function toProduct(raw: ShopifyProduct): Product {
   return {
     ...toProductSummary(raw),
     descriptionHtml: raw.descriptionHtml ?? '',
-    options: raw.options.map(({ name, values }) => ({ name, values })),
+    options: raw.options.map(({ name, values, optionValues }) => ({ name, values, swatches: toSwatches(optionValues) })),
     variants: raw.variants.edges.map((e) => toVariant(e.node as ShopifyProductVariant)),
     primaryCollection: collection ? { handle: collection.handle, title: collection.title } : null,
   }
+}
+
+function toSwatches(values: ShopifyOptionValue[] | undefined): Record<string, OptionSwatch> {
+  const swatches: Record<string, OptionSwatch> = {}
+  for (const value of values ?? []) {
+    const color = value.swatch?.color ?? null
+    const imageUrl = value.swatch?.image?.previewImage?.url ?? null
+    if (color || imageUrl) swatches[value.name] = { color, imageUrl }
+  }
+  return swatches
+}
+
+/**
+ * Every photo a Product page shows: the Product's own, then any photo only a Variant has, once each.
+ * The list is the same whichever Variant is chosen, so a gallery can move to the chosen Variant's photo.
+ */
+export function productPhotos(product: Product): ShopifyImage[] {
+  const seen = new Set(product.images.map((i) => i.url))
+  const extra: ShopifyImage[] = []
+  for (const v of product.variants) {
+    if (v.image && !seen.has(v.image.url)) {
+      seen.add(v.image.url)
+      extra.push(v.image)
+    }
+  }
+  return [...product.images, ...extra]
 }
 
 export function toVariant(raw: ShopifyProductVariant): Variant {

@@ -7,6 +7,7 @@ import {
   formatDisplayPrice,
   defaultVariant,
   variantWithOption,
+  productPhotos,
   type Product,
   type Variant,
   type ShopifyImage,
@@ -17,30 +18,12 @@ import { sanitizeRichText } from '@/lib/sanitize-html'
 import { getEnquiryConfig } from '@/lib/siteConfig'
 import { useSEO } from '@/hooks/useSEO'
 import { ProductGallery } from '@/components/ProductGallery'
+import { SwatchDot } from '@/components/SwatchDot'
 import { EnquiryForm } from '@/components/EnquiryForm'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type { ProductLayout } from './versions'
-
-/** Swatch colours for common metal and stone names; options with any other value show as named buttons. */
-const SWATCHES: Record<string, string> = {
-  gold: 'oklch(0.78 0.11 85)',
-  'yellow gold': 'oklch(0.78 0.11 85)',
-  silver: 'oklch(0.86 0.005 250)',
-  'rose gold': 'oklch(0.78 0.06 40)',
-  pearl: 'oklch(0.95 0.01 90)',
-  red: 'oklch(0.5 0.17 25)',
-  maroon: 'oklch(0.38 0.11 20)',
-  green: 'oklch(0.5 0.12 155)',
-  emerald: 'oklch(0.5 0.12 165)',
-  blue: 'oklch(0.48 0.13 255)',
-  pink: 'oklch(0.78 0.09 0)',
-  white: 'oklch(0.97 0.005 90)',
-  black: 'oklch(0.2 0.01 250)',
-}
-
-const isColourOption = (name: string) => /colou?r|metal|finish/i.test(name)
 
 function OptionPicker({
   product,
@@ -58,8 +41,8 @@ function OptionPicker({
     <div className="flex flex-col gap-5">
       {product.options.map((option) => {
         const chosen = variant?.selectedOptions.find((o) => o.name === option.name)?.value
-        const asSwatches =
-          swatches && isColourOption(option.name) && option.values.every((v) => SWATCHES[v.toLowerCase()])
+        // Round swatches only when Shopify has one for every value; otherwise named buttons, each with its swatch if set.
+        const asSwatches = swatches && option.values.every((v) => option.swatches?.[v])
         return (
           <fieldset key={option.name} className="m-0 border-0 p-0">
             <legend className="mb-2 text-sm">
@@ -88,10 +71,7 @@ function OptionPicker({
                       !available && 'opacity-40',
                     )}
                   >
-                    <span
-                      className="size-[30px] rounded-full shadow-[inset_0_0_0_1px_oklch(0_0_0/0.15)]"
-                      style={{ background: SWATCHES[value.toLowerCase()] }}
-                    />
+                    <SwatchDot swatch={option.swatches![value]} className="size-[30px]" />
                   </button>
                 ) : (
                   <button
@@ -100,11 +80,12 @@ function OptionPicker({
                     aria-pressed={selected}
                     onClick={() => candidate && onChange(candidate)}
                     className={cn(
-                      'min-h-11 rounded-full border px-[18px] text-sm',
+                      'inline-flex min-h-11 items-center gap-2 rounded-full border px-[18px] text-sm',
                       selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:border-primary',
                       !available && 'line-through opacity-50',
                     )}
                   >
+                    {option.swatches?.[value] && <SwatchDot swatch={option.swatches[value]} />}
                     {value}
                   </button>
                 )
@@ -312,7 +293,10 @@ export function MockupProduct({ layout, linkBase }: { layout: ProductLayout; lin
     )
   }
 
-  const images = variant?.image && !product.images.some((i) => i.url === variant.image?.url) ? [variant.image, ...product.images] : product.images
+  const photos = productPhotos(product)
+  // The jewel box puts the chosen Variant's photo in its large first tile.
+  const chosenPhoto = variant?.image ? photos.find((p) => p.url === variant.image?.url) : undefined
+  const boxPhotos = chosenPhoto ? [chosenPhoto, ...photos.filter((p) => p !== chosenPhoto)] : photos
   const available = variant?.availableForSale ?? product.availableForSale
   const crumbs = (
     <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
@@ -330,7 +314,7 @@ export function MockupProduct({ layout, linkBase }: { layout: ProductLayout; lin
         {crumbs}
         <div className="grid items-start gap-10 lg:grid-cols-[7fr_5fr] lg:gap-16">
           <div className="min-w-0">
-            <ProductGallery images={images} title={product.title} />
+            <ProductGallery images={photos} title={product.title} activeImageUrl={variant?.image?.url} />
           </div>
           <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-28">
             <div>
@@ -362,7 +346,7 @@ export function MockupProduct({ layout, linkBase }: { layout: ProductLayout; lin
       {crumbs}
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_460px] lg:gap-14">
         <div className="min-w-0">
-          <JewelBoxGallery images={images} title={product.title} />
+          <JewelBoxGallery images={boxPhotos} title={product.title} />
         </div>
         <div className="m-1.5 min-w-0 border border-gold bg-card px-6 pt-10 pb-7 outline outline-1 outline-offset-[5px] outline-gold md:px-9 lg:sticky lg:top-28">
           <Ornament />

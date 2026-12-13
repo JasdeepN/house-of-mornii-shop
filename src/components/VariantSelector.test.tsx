@@ -55,4 +55,16 @@ describe('VariantSelector', () => {
     expect(screen.getByRole('button', { name: 'Silver' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Gold' })).toBeEnabled()
   })
+
+  it('shows the swatch Shopify has for a value beside its name', () => {
+    const variants = [variant('S', 'Gold'), variant('S', 'Silver')]
+    const product = twoOptionProduct(variants)
+    product.options[1].swatches = { Gold: { color: '#D4AF37', imageUrl: null } }
+    render(<VariantSelector product={product} selectedVariant={variants[0]} onVariantChange={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Gold' }).querySelector('[data-testid="swatch"]')).toHaveStyle({
+      backgroundColor: '#D4AF37',
+    })
+    expect(screen.getByRole('button', { name: 'Silver' }).querySelector('[data-testid="swatch"]')).toBeNull()
+  })
 })

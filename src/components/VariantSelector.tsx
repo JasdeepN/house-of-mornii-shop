@@ -1,6 +1,7 @@
 import type { Product, Variant } from '@/lib/shopify'
 import { variantWithOption } from '@/lib/shopify'
 import { cn } from '@/lib/utils'
+import { SwatchDot } from '@/components/SwatchDot'
 
 interface VariantSelectorProps {
   product: Product
@@ -33,6 +34,7 @@ export function VariantSelector({
 
               const candidate = variantWithOption(product, selectedVariant, option.name, value)
               const isAvailable = candidate?.availableForSale ?? false
+              const swatch = option.swatches?.[value]
 
               return (
                 <button
@@ -42,13 +44,14 @@ export function VariantSelector({
                   }}
                   disabled={!isAvailable}
                   className={cn(
-                    'min-h-11 min-w-11 px-4 py-2 text-sm tracking-widest border rounded-sm transition-all duration-300',
+                    'inline-flex min-h-11 min-w-11 items-center gap-2 px-4 py-2 text-sm tracking-widest border rounded-sm transition-all duration-300',
                     isSelected
                       ? 'border-accent bg-accent/10 text-foreground'
                       : 'border-foreground/20 text-muted-foreground hover:border-accent/50',
                     !isAvailable && 'opacity-30 cursor-not-allowed line-through'
                   )}
                 >
+                  {swatch && <SwatchDot swatch={swatch} />}
                   {value}
                 </button>
               )

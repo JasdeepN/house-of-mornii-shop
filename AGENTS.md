@@ -30,7 +30,8 @@ React 19, TypeScript, Vite 7, React Router 7, TanStack Query, Tailwind CSS 4, Fr
 - Import from the `@/lib/shopify` barrel (`index.ts`), never from subpaths.
 - Live credentials `VITE_SHOPIFY_STORE_DOMAIN` and `VITE_SHOPIFY_STOREFRONT_TOKEN` are required in every environment; `client.ts` throws at module load when they are missing or placeholders (`your-store.myshopify.com`, `CHANGE_ME`). No demo fallback exists.
 - Catalog (Products, Variants, Collections): pages take domain shapes (`ProductSummary`, `Product`, `Variant`, `CollectionSummary`, `DisplayPrice`) and hooks (`useProductListing`, `useProduct`, `useCollections`, `useRelatedProducts`) from the barrel; raw `edges`/`priceRange` and `shopifyFetch` for catalog data stay inside `src/lib/shopify`.
-- Price display, sort keys (`PRODUCT_SORTS`, `parseProductSort`; Shop URL `?sort=`) and variant picking live in `catalog.ts`. Catalog reads use the Storefront API only (`docs/adr/0003`).
+- Price display, sort keys (`PRODUCT_SORTS`, `parseProductSort`; Shop URL `?sort=`) and variant picking live in `catalog.ts`.
+- Colours: picking an option moves `ProductGallery` to that Variant's photo (`activeImageUrl`, over `productPhotos(product)`); option values show the swatch set in Shopify (`OptionSwatch` from `optionValues.swatch`, drawn by `SwatchDot`). The store assigns each Variant its photo. Catalog reads use the Storefront API only (`docs/adr/0003`).
 - Optional env: `VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`, `VITE_SITE_NAME`, `VITE_SITE_URL`, `VITE_SITE_DESCRIPTION`, `VITE_NEWSLETTER_ENABLED` (off until v1.1; the footer form is hidden), `VITE_CONTACT_EMAIL` (`contact@houseofmornii.com`), `VITE_TURNSTILE_SITE_KEY` (the enquiry forms render only when it is set).
 
 ## Conventions

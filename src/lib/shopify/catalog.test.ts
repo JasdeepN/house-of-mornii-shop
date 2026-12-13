@@ -8,6 +8,7 @@ import {
   shopifySortFor,
   toCollectionSummary,
   toProduct,
+  productPhotos,
   toProductSummary,
   toVariant,
   variantWithOption,
@@ -317,8 +318,8 @@ describe('toProduct', () => {
     const p = toProduct(rawProduct({ collections: { edges: [{ node: { handle: 'rings', title: 'Rings' } }] } }))
     expect(p.descriptionHtml).toBe('<p>A ring</p>')
     expect(p.options).toEqual([
-      { name: 'Size', values: ['S', 'M'] },
-      { name: 'Colour', values: ['Gold', 'Silver'] },
+      { name: 'Size', values: ['S', 'M'], swatches: {} },
+      { name: 'Colour', values: ['Gold', 'Silver'], swatches: {} },
     ])
     expect(p.variants.map((v) => v.id)).toEqual(['v1', 'v2', 'v3', 'v4'])
     expect(p.primaryCollection).toEqual({ handle: 'rings', title: 'Rings' })
@@ -377,5 +378,47 @@ describe('variantWithOption', () => {
   })
   it('returns null when no Variant has the value', () => {
     expect(variantWithOption(product, byId('v1'), 'Colour', 'Bronze')).toBeNull()
+  })
+})
+
+describe('swatches and Product photos', () => {
+  it('keeps the swatch colour or picture Shopify gives an option value', () => {
+    const raw = rawProduct({
+      options: [
+        {
+          id: 'o2',
+          name: 'Colour',
+          values: ['Gold', 'Silver', 'Rose'],
+          optionValues: [
+            { name: 'Gold', swatch: { color: '#D4AF37', image: null } },
+            { name: 'Silver', swatch: { color: null, image: { previewImage: { url: 'https://cdn.test/silver.png' } } } },
+            { name: 'Rose', swatch: null },
+          ],
+        },
+      ],
+    })
+    expect(toProduct(raw).options[0].swatches).toEqual({
+      Gold: { color: '#D4AF37', imageUrl: null },
+      Silver: { color: null, imageUrl: 'https://cdn.test/silver.png' },
+    })
+  })
+
+  it('has no swatches when Shopify sends none', () => {
+    expect(toProduct(rawProduct()).options[1].swatches).toEqual({})
+  })
+
+  it('adds each photo only a Variant has after the Product photos, once', () => {
+    const product = toProduct(
+      rawProduct({
+        variants: {
+          edges: [
+            { node: rawVariant('v1', 'S', 'Gold', { image: image(1) }) },
+            { node: rawVariant('v2', 'M', 'Silver', { image: image(7) }) },
+            { node: rawVariant('v3', 'S', 'Silver', { image: image(7) }) },
+          ],
+        },
+      }),
+    )
+    expect(productPhotos(product).map((i) => i.url)).toEqual([image(1).url, image(2).url, image(7).url])
   })
 })

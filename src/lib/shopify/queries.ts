@@ -165,7 +165,12 @@ export const PRODUCT_BY_HANDLE_QUERY = `
       images(first: 20) {
         edges { node { ...ImageFields } }
       }
-      options { id name values }
+      options {
+        id
+        name
+        values
+        optionValues { name swatch { color image { previewImage { url } } } }
+      }
       variants(first: 100) {
         edges { node { ...VariantFields } }
       }

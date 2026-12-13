@@ -23,6 +23,12 @@ export interface ShopifyProductVariant {
   image: ShopifyImage | null
 }
 
+/** One value of a Product option, with the swatch the merchant set on it in Shopify (or null). */
+export interface ShopifyOptionValue {
+  name: string
+  swatch: { color: string | null; image: { previewImage: { url: string } | null } | null } | null
+}
+
 /** What a listing card's Variant edges carry: just enough for quick-add. */
 export type ShopifyCardVariant = Pick<ShopifyProductVariant, 'id' | 'availableForSale'>
 
@@ -35,7 +41,8 @@ export interface ShopifyProduct {
   availableForSale: boolean
   featuredImage: ShopifyImage | null
   images: { edges: { node: ShopifyImage }[] }
-  options: { id: string; name: string; values: string[] }[]
+  /** `optionValues` comes only from the Product page query; it carries each value's swatch. */
+  options: { id: string; name: string; values: string[]; optionValues?: ShopifyOptionValue[] }[]
   /** Full Variants from a Product page query; card queries carry only `id` and `availableForSale`. */
   variants: { edges: { node: ShopifyProductVariant | ShopifyCardVariant }[] }
   priceRange: {

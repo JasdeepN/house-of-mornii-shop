@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react'
 import { useParams, useLocation, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { sanitizeRichText } from '@/lib/sanitize-html'
-import { useProduct, useRelatedProducts, formatMoney, formatDisplayPrice, defaultVariant } from '@/lib/shopify'
+import { useProduct, useRelatedProducts, formatMoney, formatDisplayPrice, defaultVariant, productPhotos } from '@/lib/shopify'
 import type { Variant } from '@/lib/shopify'
 import { useErrorHandler } from '@/lib/errorHandler'
 import { ProductGallery } from '@/components/ProductGallery'
@@ -220,7 +220,7 @@ export function ProductPage() {
             transition={{ duration: 0.3, ease: luxuryEase }}
             className="min-w-0"
           >
-            <ProductGallery images={product.images} title={product.title} />
+            <ProductGallery images={productPhotos(product)} title={product.title} activeImageUrl={activeVariant?.image?.url} />
           </motion.div>
 
           {/* Product Info */}

@@ -305,7 +305,15 @@ const multiVariantProduct: ShopifyProduct = {
   },
   options: [
     { id: gid('ProductOption'), name: 'Size', values: ['S', 'M', 'L'] },
-    { id: gid('ProductOption'), name: 'Color', values: ['Gold', 'Silver'] },
+    {
+      id: gid('ProductOption'),
+      name: 'Color',
+      values: ['Gold', 'Silver'],
+      optionValues: [
+        { name: 'Gold', swatch: { color: '#D4AF37', image: null } },
+        { name: 'Silver', swatch: { color: '#C0C0C0', image: null } },
+      ],
+    },
   ],
   variants: {
     edges: [
@@ -339,7 +347,7 @@ const multiVariantProduct: ShopifyProduct = {
           price: money('149.99'),
           compareAtPrice: null,
           selectedOptions: [{ name: 'Size', value: 'L' }, { name: 'Color', value: 'Silver' }],
-          image: placeholder(800, 800, 'Multi-Variant'),
+          image: placeholder(800, 800, 'Multi-Variant-2'),
         },
       },
     ],

@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react'
 import { Routes, Route, Link } from 'react-router-dom'
 import { renderWithProviders, userEvent } from '@/test/utils'
 import { ProductPage } from './ProductPage'
-import { getFixtureCollection, getFixtureProduct } from '@/test/fixtures/shopify-fixtures'
+import { getEdgeCaseProducts, getFixtureCollection, getFixtureProduct } from '@/test/fixtures/shopify-fixtures'
 
 const shopifyFetch = vi.fn()
 
@@ -122,5 +122,20 @@ describe('ProductPage', () => {
     expect(screen.getByLabelText('Message')).toBeInTheDocument()
     delete window.turnstile
     vi.unstubAllEnvs()
+  })
+
+  it('shows the photo of the colour the Shopper picks', async () => {
+    const multi = getEdgeCaseProducts().find((p) => p.handle === 'multi-variant-product')
+    shopifyFetch.mockImplementation(async (query: string) => {
+      if (query.includes('query ProductByHandle')) return { product: multi }
+      return { products: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }
+    })
+    renderProduct('multi-variant-product')
+    await screen.findByRole('heading', { level: 1, name: 'Product With Multiple Variants' })
+    const mainPhoto = () => screen.getAllByRole('img').find((img) => img.getAttribute('src')?.includes('width=1200'))
+    expect(mainPhoto()).toHaveAttribute('alt', 'Multi-Variant')
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Silver' }))
+    expect(mainPhoto()).toHaveAttribute('alt', 'Multi-Variant-2')
   })
 })
