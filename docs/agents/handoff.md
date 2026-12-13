@@ -18,8 +18,10 @@ this note covers the state, the decisions and the rules agreed with the owner.
 
 Since 2026-12-13 `houseofmornii.com` and `www.` serve a one-page holding page
 (`coming-soon/`, config `wrangler.site.coming-soon.jsonc`), at the owner's request.
-Every path returns it with HTTP 200 and `noindex`. It is `prod-hom` version 5
-(`4abf0140-f2ef-4fac-bf10-562d6c7f77e8`), uploaded through the Cloudflare API.
+Every path returns it with HTTP 200 and `noindex`. It is `prod-hom` version 6, uploaded through the Cloudflare API. Version 5 served the page
+as plain text because its files were uploaded without a content type; anyone uploading
+assets by API must give each file its type (`text/html`, `image/svg+xml`), or deploy
+with `npx wrangler deploy -c wrangler.site.coming-soon.jsonc`, which sets them.
 
 - **Launching means replacing it.** Any "Deploy site" run on `main` (a push to
   `main` or a manual run) deploys the storefront over it. So a push to `main` that
