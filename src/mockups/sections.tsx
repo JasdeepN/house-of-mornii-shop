@@ -6,6 +6,7 @@
  */
 import { Link } from 'react-router-dom'
 import { formatDisplayPrice, type ProductSummary } from '@/lib/shopify'
+import { COLLECTIONS, pickCollectionPieces } from './collections'
 import { cn } from '@/lib/utils'
 
 /** Marks words or a section that is for show only. */
@@ -125,14 +126,9 @@ export function OccasionDoors({ products }: { products: ProductSummary[] }) {
   )
 }
 
-const COLLECTIONS = [
-  { name: 'Noor', meaning: 'Light', text: 'Clear stones in warm gold-tone, for the quiet end of the celebration.' },
-  { name: 'Rang', meaning: 'Colour', text: 'Gold-tone filigree, coloured drops and pearl for reception and sangeet nights.' },
-  { name: 'Heer', meaning: 'Bridal', text: 'Moonlight-soft pearls and clear stones, styled fully as a bride will wear them.' },
-]
-
 /** Three named collections. The names are the stakeholder's; each shows a real piece and price from the catalog. */
 export function NamedCollections({ products, linkBase }: { products: ProductSummary[]; linkBase: string }) {
+  const pieces = pickCollectionPieces(products)
   return (
     <section aria-labelledby="mockup-collections" className="bg-card">
       <div className="mx-auto max-w-[1280px] px-6 py-16 md:px-16 md:py-20">
@@ -149,7 +145,7 @@ export function NamedCollections({ products, linkBase }: { products: ProductSumm
         </div>
         <ul className="grid gap-6 md:grid-cols-3">
           {COLLECTIONS.map((c, i) => {
-            const piece = products[i]
+            const piece = pieces[i]
             return (
               <li key={c.name} className="flex flex-col border border-border bg-background">
                 <PanelPhoto product={piece} className="aspect-[4/5]" />
