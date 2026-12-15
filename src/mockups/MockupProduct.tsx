@@ -3,6 +3,8 @@ import { Link, useParams, useLocation } from 'react-router-dom'
 import { Minus, Plus, ArrowsOut } from '@phosphor-icons/react'
 import {
   useProduct,
+  useRelatedProducts,
+  useProductListing,
   formatMoney,
   formatDisplayPrice,
   defaultVariant,
@@ -24,6 +26,7 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type { ProductLayout } from './versions'
+import { Eyebrow, OutfitColourSwatches, SampleTag } from './sections'
 
 function OptionPicker({
   product,
@@ -171,30 +174,193 @@ function Price({ product, variant, className }: { product: Product; variant: Var
 }
 
 function Details({ product }: { product: Product }) {
-  // Measurements, Set includes and Care (#31) need Product metafields that the store doesn't have yet, so they are left out.
+  // Set includes, Measurements, Styling and Care (#31) need Product metafields that the store doesn't have yet,
+  // so their words are the stakeholder's sample text from the Bagh Choker Set and carry a Sample tag.
   return (
-    <Accordion type="single" collapsible defaultValue={product.descriptionHtml ? 'details' : undefined}>
-      {product.descriptionHtml && (
-        <AccordionItem value="details">
-          <AccordionTrigger className="min-h-11 text-base">Details</AccordionTrigger>
-          <AccordionContent>
+    <Accordion type="single" collapsible defaultValue="included">
+      <AccordionItem value="included">
+        <AccordionTrigger className="min-h-11 text-base">What&rsquo;s included</AccordionTrigger>
+        <AccordionContent>
+          <SampleTag />
+          <ul className="mt-3 list-disc space-y-1 pl-5">
+            <li>Wide choker with teardrop drops and pearl fringe</li>
+            <li>Matching earrings with pearl drops</li>
+          </ul>
+        </AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="details">
+        <AccordionTrigger className="min-h-11 text-base">Details and measurements</AccordionTrigger>
+        <AccordionContent>
+          {product.descriptionHtml && (
             <div
               className="prose prose-sm max-w-none [overflow-wrap:anywhere]"
               dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.descriptionHtml) }}
             />
-          </AccordionContent>
-        </AccordionItem>
-      )}
+          )}
+          <p className="mt-3">
+            <SampleTag className="mr-2" />
+            Earrings about 5.6 cm long. Central drop about 5 cm. Choker about 12 cm across when curved.
+          </p>
+        </AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="styling">
+        <AccordionTrigger className="min-h-11 text-base">Styling</AccordionTrigger>
+        <AccordionContent>
+          <p>
+            <SampleTag className="mr-2" />
+            Pair with a scoop, sweetheart or open neckline so the piece sits cleanly at the throat. Deep green, maroon, cream and
+            antique-gold outfits let it read clearly in photographs.
+          </p>
+          <OutfitColourSwatches className="mt-4" />
+        </AccordionContent>
+      </AccordionItem>
       <AccordionItem value="shipping">
-        <AccordionTrigger className="min-h-11 text-base">Shipping and returns</AccordionTrigger>
+        <AccordionTrigger className="min-h-11 text-base">Shipping, returns and care</AccordionTrigger>
         <AccordionContent>
           <p>
             Read our <Link to="/policies/shipping" className="text-primary underline">shipping policy</Link> and{' '}
             <Link to="/policies/refund" className="text-primary underline">refund policy</Link>.
           </p>
+          <p className="mt-2">
+            <SampleTag className="mr-2" />
+            Store flat in its box, away from water and perfume.
+          </p>
         </AccordionContent>
       </AccordionItem>
     </Accordion>
+  )
+}
+
+const MOMENT_TAGS = ['Reception', 'Sangeet', 'Deep green outfits', 'Maroon', 'Cream and gold']
+
+/** The collection line above the title, and the occasion and outfit tags below the price. Both are sample words. */
+function CollectionLine({ centered = false }: { centered?: boolean }) {
+  return (
+    <Eyebrow className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', centered && 'justify-center')}>
+      <span>Rang collection · Reception and sangeet</span>
+      <SampleTag />
+    </Eyebrow>
+  )
+}
+
+function MomentTags({ centered = false }: { centered?: boolean }) {
+  return (
+    <ul aria-label="Made for" className={cn('flex flex-wrap gap-2', centered && 'justify-center')}>
+      {MOMENT_TAGS.map((tag) => (
+        <li key={tag} className="rounded-full border border-border bg-card px-3.5 py-1 text-sm">
+          {tag}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Real availability, plus the stakeholder's "Only 2 available" as a sample: the store doesn't share stock counts yet. */
+function StockLine({ available, centered = false }: { available: boolean; centered?: boolean }) {
+  return (
+    <p className={cn('flex flex-wrap items-center gap-2 text-sm', centered && 'justify-center')}>
+      <span aria-hidden="true" className={cn('size-2 rounded-full', available ? 'bg-primary' : 'bg-border')} />
+      {available ? (
+        <>
+          Only 2 available <SampleTag />
+        </>
+      ) : (
+        'Sold out'
+      )}
+    </p>
+  )
+}
+
+function SuitMyOutfit() {
+  return (
+    <Link
+      to="/contact#styling"
+      className="flex min-h-12 w-full items-center justify-center rounded-md border border-primary text-[15px] text-primary no-underline hover:bg-primary hover:text-primary-foreground"
+    >
+      Will this suit my outfit?
+    </Link>
+  )
+}
+
+function InfoRow() {
+  const cell = 'flex flex-col gap-1 px-4 py-3 text-sm'
+  return (
+    <div className="grid grid-cols-1 border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-border">
+      <div className={cell}>
+        <span className="font-bold">Dispatch</span>
+        <span>
+          Ships within 1 business day <SampleTag className="ml-1" />
+        </span>
+      </div>
+      <div className={cn(cell, 'border-t border-border sm:border-t-0')}>
+        <span className="font-bold">Delivery and returns</span>
+        <span className="flex flex-wrap gap-x-3">
+          <Link to="/policies/shipping" className="inline-flex min-h-11 items-center text-primary underline">Delivery</Link>
+          <Link to="/policies/refund" className="inline-flex min-h-11 items-center text-primary underline">Returns</Link>
+        </span>
+      </div>
+      <div className={cn(cell, 'border-t border-border sm:border-t-0')}>
+        <span className="font-bold">Styling help</span>
+        <Link to="/contact#styling" className="inline-flex min-h-11 items-center text-primary underline">
+          Send your outfit for guidance
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One considered pairing instead of a row of related pieces. The store has no field for a chosen pairing yet,
+ * so it is the first other piece from the same collection, or else from the whole catalog.
+ */
+function Pairing({ product, linkBase }: { product: Product; linkBase: string }) {
+  const related = useRelatedProducts(product, 1)
+  const catalog = useProductListing({ pageSize: 8 })
+  const { addToCart, openCart } = useCart()
+  const pair = related.products[0] ?? catalog.products.find((p) => p.id !== product.id)
+  if (!pair) return null
+  const add = async () => {
+    if (pair.quickAdd.kind !== 'add') return
+    if (await addToCart(pair.quickAdd.variantId, 1)) openCart()
+  }
+  return (
+    <section aria-labelledby="mockup-pairing" className="mt-20 border-t border-border pt-14">
+      <div className="grid items-center gap-8 md:grid-cols-[1fr_1.2fr] md:gap-14">
+        <div>
+          <Eyebrow>Complete the look</Eyebrow>
+          <h2 id="mockup-pairing" className="mt-3 font-heading text-3xl lg:text-4xl">
+            Finish it quietly.
+          </h2>
+          <p className="mt-3 leading-relaxed text-muted-foreground">One considered pairing, not a wall of unrelated products.</p>
+        </div>
+        <div className="grid grid-cols-[120px_1fr] items-center gap-5 border border-border bg-card p-4 sm:grid-cols-[160px_1fr]">
+          <div className="relative aspect-square overflow-hidden bg-muted">
+            {pair.featuredImage && (
+              <img src={pair.featuredImage.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-[8%]" />
+            )}
+          </div>
+          <div className="min-w-0">
+            {pair.productType && <p className="text-sm text-muted-foreground">{pair.productType}</p>}
+            <h3 className="mt-1 font-heading text-xl [overflow-wrap:anywhere]">{pair.title}</h3>
+            <p className="mt-1 font-bold">{formatDisplayPrice(pair.price)}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+              {pair.quickAdd.kind === 'add' && (
+                <button
+                  type="button"
+                  onClick={add}
+                  className="min-h-11 rounded-md bg-primary px-5 text-sm text-primary-foreground hover:bg-primary-hover"
+                >
+                  Add to bag
+                </button>
+              )}
+              <Link to={`${linkBase}/products/${pair.handle}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">
+                View the piece
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -318,55 +484,60 @@ export function MockupProduct({ layout, linkBase }: { layout: ProductLayout; lin
           </div>
           <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-28">
             <div>
-              {product.productType && <p className="text-sm text-muted-foreground">{product.productType}</p>}
-              <h1 className="mt-2 font-heading text-[clamp(2rem,3.5vw,2.625rem)] leading-[1.1] [overflow-wrap:anywhere]">{product.title}</h1>
+              <CollectionLine />
+              <h1 className="mt-3 font-heading text-[clamp(2rem,3.5vw,2.625rem)] leading-[1.1] [overflow-wrap:anywhere]">{product.title}</h1>
+              {product.productType && <p className="mt-1 text-muted-foreground">{product.productType}</p>}
               <Price product={product} variant={variant} className="mt-3" />
+              <div className="mt-2">
+                <StockLine available={available} />
+              </div>
             </div>
             {product.description && <p className="line-clamp-3 leading-relaxed">{product.description}</p>}
+            <MomentTags />
             <OptionPicker product={product} variant={variant} onChange={setChosen} swatches />
-            <p className="flex items-center gap-2 text-sm">
-              <span aria-hidden="true" className={cn('size-2 rounded-full', available ? 'bg-primary' : 'bg-border')} />
-              {available ? 'In stock' : 'Sold out'}
-            </p>
             <AddToBag product={product} variant={variant} />
-            <div className="flex flex-wrap gap-x-6 text-sm">
-              <Link to="/policies/shipping" className="inline-flex min-h-11 items-center text-primary underline">Delivery</Link>
-              <Link to="/policies/refund" className="inline-flex min-h-11 items-center text-primary underline">Returns</Link>
-              <Ask product={product} variant={variant} asButton={false} />
-            </div>
+            <SuitMyOutfit />
+            <Ask product={product} variant={variant} asButton={false} />
+            <InfoRow />
             <Details product={product} />
           </div>
         </div>
+        <Pairing product={product} linkBase={linkBase} />
       </div>
     )
   }
-
   return (
     <div className="mx-auto max-w-[1280px] px-6 pt-6 pb-24 md:px-16">
       {crumbs}
       <div className="grid items-start gap-10 lg:grid-cols-[1fr_460px] lg:gap-14">
         <div className="min-w-0">
           <JewelBoxGallery images={boxPhotos} title={product.title} />
+          <div className="mt-8">
+            <InfoRow />
+          </div>
         </div>
         <div className="m-1.5 min-w-0 border border-gold bg-card px-6 pt-10 pb-7 outline outline-1 outline-offset-[5px] outline-gold md:px-9 lg:sticky lg:top-28">
           <Ornament />
-          <h1 className="text-center font-heading text-[clamp(1.875rem,3vw,2.25rem)] leading-[1.12] [overflow-wrap:anywhere]">{product.title}</h1>
+          <CollectionLine centered />
+          <h1 className="mt-3 text-center font-heading text-[clamp(1.875rem,3vw,2.25rem)] leading-[1.12] [overflow-wrap:anywhere]">{product.title}</h1>
           {product.productType && <p className="mt-2 text-center text-sm text-muted-foreground">{product.productType}</p>}
           <Price product={product} variant={variant} className="mt-4 text-center" />
+          <div className="mt-2">
+            <StockLine available={available} centered />
+          </div>
           {product.description && <p className="mt-5 line-clamp-4 text-[15px] leading-relaxed">{product.description}</p>}
+          <div className="mt-5">
+            <MomentTags centered />
+          </div>
           <div className="mt-6">
             <OptionPicker product={product} variant={variant} onChange={setChosen} swatches={false} />
           </div>
           <div className="mt-6">
             <AddToBag product={product} variant={variant} />
           </div>
-          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 text-sm">
-            <span>{available ? 'In stock' : 'Sold out'}</span>
-            <span aria-hidden="true">·</span>
-            <Link to="/policies/shipping" className="inline-flex min-h-11 items-center text-primary underline">Delivery</Link>
-            <span aria-hidden="true">·</span>
-            <Link to="/policies/refund" className="inline-flex min-h-11 items-center text-primary underline">Returns</Link>
-          </p>
+          <div className="mt-3">
+            <SuitMyOutfit />
+          </div>
           <div className="mt-3">
             <Ask product={product} variant={variant} asButton />
           </div>
@@ -375,6 +546,7 @@ export function MockupProduct({ layout, linkBase }: { layout: ProductLayout; lin
           </div>
         </div>
       </div>
+      <Pairing product={product} linkBase={linkBase} />
     </div>
   )
 }

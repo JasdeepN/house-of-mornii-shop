@@ -10,6 +10,35 @@ const LINKS = [
   { label: 'Returns', to: '/policies/refund' },
 ]
 
+/** The stakeholder's footer columns. Pages the shop doesn't have yet (Bridal, Passa, care) open the closest live page. */
+const COLUMNS = [
+  {
+    title: 'Shop',
+    links: [
+      { label: 'Collections', to: '/collections' },
+      { label: 'Bridal', to: '/shop' },
+      { label: 'Earrings', to: '/shop' },
+      { label: 'Passa', to: '/shop' },
+    ],
+  },
+  {
+    title: 'Care',
+    links: [
+      { label: 'Shipping', to: '/policies/shipping' },
+      { label: 'Returns', to: '/policies/refund' },
+      { label: 'Jewellery care', to: '/about' },
+    ],
+  },
+  {
+    title: 'House',
+    links: [
+      { label: 'About', to: '/about' },
+      { label: 'Contact', to: '/contact' },
+      { label: 'Virtual styling', to: '/contact#styling' },
+    ],
+  },
+]
+
 function backToTop() {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
@@ -47,19 +76,36 @@ export function MockupFooter() {
   const year = new Date().getFullYear()
   const home = `/${version}`
 
-  if (MOCKUP_DESIGNS[version].footer === 'one-line') {
+  if (MOCKUP_DESIGNS[version].footer === 'columns') {
     return (
-      <footer className="bar-teal border-t border-gold-on-teal">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-12 gap-y-4 px-6 py-7 md:px-16">
-          <Link to={home} aria-label="House of Mornii, home" className="flex items-baseline gap-2 no-underline">
-            <span className="text-[11px] font-bold tracking-[0.3em]">HOUSE OF</span>
-            <span className="font-script text-[34px] leading-none">Mornii</span>
-          </Link>
-          <FooterLinks className="flex flex-wrap gap-x-8" />
-          <div className="flex flex-wrap items-center gap-x-6 text-sm">
-            <span>&copy; {year} House of Mornii</span>
-            <BackToTop />
+      <footer className="bar-teal">
+        <div className="mx-auto grid max-w-[1280px] gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-16">
+          <div>
+            <Link to={home} aria-label="House of Mornii, home" className="flex flex-col gap-1 leading-none no-underline">
+              <span className="text-[11px] font-bold tracking-[0.3em]">HOUSE OF</span>
+              <span className="font-script text-[48px] leading-[1.2] text-gold-on-teal">Mornii</span>
+            </Link>
+            <p className="mt-2 text-sm tracking-[0.16em] uppercase">Regal · Radiant · Modern</p>
+            <p className="mt-4 max-w-[32ch] leading-relaxed">Curated South Asian jewellery, chosen calmly and worn memorably.</p>
           </div>
+          {COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={column.title}>
+              <p className="mb-2 text-xs tracking-[0.2em] text-gold-on-teal uppercase">{column.title}</p>
+              <ul>
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <Link to={link.to} className="inline-flex min-h-11 items-center text-[15px] no-underline hover:underline">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 border-t border-border px-6 py-2 text-sm md:px-16">
+          <span>&copy; {year} House of Mornii</span>
+          <BackToTop />
         </div>
       </footer>
     )

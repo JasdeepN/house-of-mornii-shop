@@ -52,22 +52,39 @@ function renderAt(path: string) {
 describe('design mockups', () => {
   it('shows the version home page with Product cards that stay inside the version', () => {
     renderAt('/v1')
-    expect(screen.getByRole('heading', { level: 1, name: 'Statement jewelry for every occasion' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Regal. Radiant. Modern.' })).toBeInTheDocument()
     const cards = screen.getAllByTestId('product-card')
     expect(cards.length).toBeGreaterThan(0)
     expect(cards[0]).toHaveAttribute('href', `/v1/products/${summaries[0].handle}`)
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Back to top')
   })
 
-  it('gives each version its own hero', () => {
+  it("builds every version's home page from the stakeholder's sections", () => {
     renderAt('/v3')
-    expect(screen.getByRole('heading', { level: 1, name: 'Jewelry with a sense of occasion' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Regal. Radiant. Modern.' })).toBeInTheDocument()
+    for (const name of [/shop by occasion/i, /named\. curated\. recognisable\./i, /chosen for your outfit/i, 'Not sure which set is yours?']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('region', { name: 'What we promise' })).toBeInTheDocument()
+    expect(screen.getAllByText('Sample').length).toBeGreaterThan(0)
+  })
+
+  it('gives v1 the column footer', () => {
+    renderAt('/v1')
+    expect(screen.getByRole('navigation', { name: 'Care' })).toHaveTextContent('Returns')
+  })
+
+  it('adds the styling, pairing and sample details to the product page', () => {
+    renderAt(`/v1/products/${handle}`)
+    expect(screen.getByRole('link', { name: 'Will this suit my outfit?' })).toHaveAttribute('href', '/contact#styling')
+    expect(screen.getByRole('heading', { level: 2, name: 'Finish it quietly.' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /what.s included/i })).toBeInTheDocument()
   })
 
   it('shows a Product with Add to bag in the version layout', () => {
     renderAt(`/v2/products/${handle}`)
     expect(screen.getByRole('heading', { level: 1, name: fixtureProduct(handle).title })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /add to bag|sold out/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /add to bag|sold out/i })[0]).toBeInTheDocument()
   })
 
   it('switches version on the same page and links to the live page', () => {

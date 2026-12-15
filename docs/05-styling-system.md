@@ -53,10 +53,11 @@ Every new design follows these, and stakeholder reviews judge options against th
 Throwaway versions of the home and product pages for the stakeholder's live review on `dev.houseofmornii.com`. They use the real catalog, Bag and enquiry form; every other page stays as it is.
 
 - `/v1`, `/v2`, `/v3` show a home page; `/vN/products/<handle>` shows a product page. Any other `/vN/...` path goes to the live page. Product cards inside a version link inside it.
-- Which option each version shows is set in `src/mockups/versions.ts` (the options are on the "House of Mornii UI options" design canvas): v1 Atelier window (home A, product A, footer A), v2 Teal salon (home B, product B, footer B), v3 Jharokha arch (home C, product B, footer B).
+- Since 2026-12-15 every version is built around the stakeholder's own home and product page mockup: announcement strip, promises strip, Shop by occasion, named collections (Noor, Rang, Heer), Complete the look, Featured pieces, styling invitation; on the product page a collection line, occasion and outfit tags, "Will this suit my outfit?", a dispatch/delivery/styling row, four detail panels and one pairing. Its shared sections are in `src/mockups/sections.tsx`. Words the store has no data for yet carry a **Sample** tag.
+- Which hero, product page and footer each version shows is set in `src/mockups/versions.ts`: v1 Cream window (the stakeholder's fading-photo hero, gallery product page, column footer), v2 Teal salon (teal panel hero, jewel box, signature footer), v3 Jharokha arch (arch hero, jewel box, signature footer). The salon and arch options come from the "House of Mornii UI options" design canvas.
+- Sample-only parts need new store data or features before the winner is built for real: occasion and collection grouping in Shopify, Product metafields for set contents, measurements, styling notes, care, outfit colours and a chosen pairing (#31), a stock count (inventory access), a confirmed dispatch time (no shipping claims until then), and photo upload on the styling form.
 - A bar at the bottom left switches version on the same page or opens the live page.
 - Only development builds and the `dev` deploy include them (`VITE_MOCKUPS=true` in `deploy-site.yml`); production builds leave the code out. Pages are `noindex`.
-- The product page leaves out Measurements, Set includes and Care until the Products have those details (#31).
 - Once the stakeholder picks, rebuild the winner in the real pages (test-first), then delete `src/mockups/`, its routes and footer switch in `src/App.tsx`, `linkBase` on `ProductCard` if unused, and the `VITE_MOCKUPS` line.
 
 ## Tailwind CSS 4 Setup

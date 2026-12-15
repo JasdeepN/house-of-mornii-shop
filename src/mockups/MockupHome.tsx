@@ -5,6 +5,15 @@ import { ProductCard } from '@/components/ProductCard'
 import { useSEO } from '@/hooks/useSEO'
 import { cn } from '@/lib/utils'
 import type { HomeLayout } from './versions'
+import {
+  AnnouncementStrip,
+  CompleteTheLook,
+  Eyebrow,
+  NamedCollections,
+  OccasionDoors,
+  StylingInvite,
+  TrustStrip,
+} from './sections'
 
 interface HeroImage {
   url: string
@@ -13,8 +22,9 @@ interface HeroImage {
   fit: 'cover' | 'contain'
 }
 
-const HEADLINE = 'Statement jewelry for every occasion'
-const LEAD = 'Heritage-inspired pieces for everyday polish, festive evenings and the bridal day itself.'
+const EYEBROW = 'Rang collection · Reception and sangeet'
+const HEADLINE = 'Regal. Radiant. Modern.'
+const LEAD = 'Heritage-inspired jewellery for receptions, sangeets and celebrations, curated calmly and chosen with confidence.'
 
 function useHeroImage(products: ProductSummary[]): HeroImage | null {
   const { coverImage } = useShopBrand()
@@ -149,26 +159,9 @@ function FeaturedGrid({ featured, linkBase }: { featured: ReturnType<typeof useF
   )
 }
 
-function Story() {
-  return (
-    <section aria-labelledby="mockup-story" className="mx-auto max-w-2xl px-6 pb-24 text-center">
-      <h2 id="mockup-story" className="font-heading text-3xl lg:text-4xl">
-        Our story
-      </h2>
-      <p className="mt-5 text-lg leading-relaxed">
-        Where heritage-inspired opulence meets modern styling. Every piece is thoughtfully crafted to celebrate
-        life&rsquo;s moments, from everyday elegance to bridal grandeur.
-      </p>
-      <Link to="/about" className="mt-6 inline-flex min-h-11 items-center text-primary underline underline-offset-4">
-        Read our story
-      </Link>
-    </section>
-  )
-}
-
 function Buttons({ onTeal = false }: { onTeal?: boolean }) {
   return (
-    <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="mt-9 flex flex-wrap items-center gap-3">
       <Link
         to="/shop"
         className={cn(
@@ -176,16 +169,16 @@ function Buttons({ onTeal = false }: { onTeal?: boolean }) {
           onTeal ? 'bg-[oklch(0.941_0.020_74.7)] text-primary hover:bg-white' : 'bg-primary text-primary-foreground hover:bg-primary-hover',
         )}
       >
-        Shop all
+        Shop the sets
       </Link>
       <Link
-        to="/contact#styling"
+        to="/collections"
         className={cn(
-          'inline-flex min-h-11 items-center text-[15px] underline underline-offset-[5px]',
-          onTeal ? 'text-gold-on-teal' : 'text-primary',
+          'inline-flex min-h-12 items-center rounded-md border px-7 text-[15px] no-underline',
+          onTeal ? 'border-gold-on-teal hover:bg-[oklch(1_0_0/0.08)]' : 'border-primary text-primary hover:bg-card',
         )}
       >
-        Book a styling
+        Explore collections
       </Link>
     </div>
   )
@@ -193,18 +186,26 @@ function Buttons({ onTeal = false }: { onTeal?: boolean }) {
 
 // ─── The three heroes ────────────────────────────────────────────────────────
 
-function AtelierHero({ image }: { image: HeroImage | null }) {
+/** The stakeholder's own hero: a wide photo that fades into the page behind the words. */
+function WindowHero({ image }: { image: HeroImage | null }) {
   return (
-    <section className="mx-auto grid max-w-[1280px] items-center gap-12 px-6 py-14 md:grid-cols-[7fr_5fr] md:gap-16 md:px-16 md:py-20">
-      <div>
-        <p className="mb-6 text-sm text-muted-foreground">Regal, radiant, modern</p>
-        <h1 className="max-w-[13ch] font-heading text-[clamp(2.5rem,5.5vw,4.25rem)] leading-[1.06]">{HEADLINE}</h1>
-        <p className="mt-7 max-w-[44ch] text-lg leading-relaxed">{LEAD}</p>
-        <Buttons />
-      </div>
-      <div className="relative mr-[18px] mb-[18px]">
-        <div aria-hidden="true" className="absolute inset-0 translate-x-[18px] translate-y-[18px] border border-gold" />
-        <HeroPicture image={image} className="aspect-square" />
+    <section className="relative md:min-h-[640px]">
+      <HeroPicture image={image} className="aspect-[4/3] md:absolute md:inset-y-0 md:right-0 md:left-[30%] md:aspect-auto" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden md:block"
+        style={{
+          background:
+            'linear-gradient(90deg, var(--color-background) 0%, var(--color-background) 34%, color-mix(in oklch, var(--color-background) 75%, transparent) 46%, transparent 62%)',
+        }}
+      />
+      <div className="relative mx-auto max-w-[1280px] px-6 py-12 md:flex md:min-h-[640px] md:items-center md:px-16">
+        <div className="max-w-[520px]">
+          <Eyebrow>{EYEBROW}</Eyebrow>
+          <h1 className="mt-5 font-heading text-[clamp(2.75rem,6vw,5rem)] leading-[1.02]">{HEADLINE}</h1>
+          <p className="mt-6 max-w-[42ch] text-lg leading-relaxed">{LEAD}</p>
+          <Buttons />
+        </div>
       </div>
     </section>
   )
@@ -216,17 +217,9 @@ function SalonHero({ image }: { image: HeroImage | null }) {
       <HeroPicture image={image} className="aspect-[4/3] md:absolute md:inset-0 md:aspect-auto" />
       <div className="mx-auto max-w-[1280px] md:relative md:h-full md:px-16 md:py-16">
         <div className="bar-teal flex flex-col justify-center px-6 py-12 md:h-full md:max-w-[540px] md:px-12">
-          <svg width="120" height="12" viewBox="0 0 120 12" aria-hidden="true" className="text-gold-on-teal">
-            <path d="M0 6h50M70 6h50" stroke="currentColor" />
-            <path d="M60 1l5 5-5 5-5-5z" fill="none" stroke="currentColor" />
-          </svg>
-          <h1 className="mt-7 font-heading text-[clamp(2.25rem,4.5vw,3.125rem)] leading-[1.08]">
-            Made for the moments you dress up for
-          </h1>
-          <p className="mt-5 max-w-[40ch] text-[17px] leading-relaxed">
-            Everyday polish, festive glow and bridal heirlooms, in one jewel box.
-          </p>
-          <p className="mt-4 text-sm text-gold-on-teal">Regal, radiant, modern</p>
+          <Eyebrow onTeal>{EYEBROW}</Eyebrow>
+          <h1 className="mt-6 font-heading text-[clamp(2.5rem,5vw,3.75rem)] leading-[1.04]">{HEADLINE}</h1>
+          <p className="mt-5 max-w-[40ch] text-[17px] leading-relaxed">{LEAD}</p>
           <Buttons onTeal />
         </div>
       </div>
@@ -237,9 +230,12 @@ function SalonHero({ image }: { image: HeroImage | null }) {
 function ArchHero({ image }: { image: HeroImage | null }) {
   return (
     <section className="mx-auto grid max-w-[1280px] items-center justify-items-center gap-10 px-6 py-12 text-center md:grid-cols-[1fr_auto_1fr] md:gap-16 md:px-16 md:py-16 md:text-left">
-      <h1 className="max-w-[9ch] font-heading text-[clamp(2.5rem,4.8vw,3.625rem)] leading-[1.08] md:justify-self-end md:text-right">
-        Jewelry with a sense of occasion
-      </h1>
+      <div className="md:justify-self-end md:text-right">
+        <Eyebrow>{EYEBROW}</Eyebrow>
+        <h1 className="mt-4 max-w-[9ch] font-heading text-[clamp(2.5rem,4.8vw,3.625rem)] leading-[1.08] max-md:mx-auto md:ml-auto">
+          {HEADLINE}
+        </h1>
+      </div>
       <div className="relative w-[min(380px,78vw)]">
         <div aria-hidden="true" className="absolute -inset-3.5 rounded-t-full border border-gold" />
         <HeroPicture image={image} className="aspect-[4/5] rounded-t-full" />
@@ -259,7 +255,9 @@ function ArchHero({ image }: { image: HeroImage | null }) {
 export function MockupHome({ layout, linkBase }: { layout: HomeLayout; linkBase: string }) {
   useSEO({ noindex: true })
   const featured = useFeatured()
-  const image = useHeroImage(featured.listing.products)
+  const products = featured.listing.products
+  const image = useHeroImage(products)
+  const withPhotos = products.filter((p) => p.featuredImage)
 
   const tabs = (style: TabStyle) => (
     <FeaturedTabs style={style} types={featured.types} type={featured.type} onChange={featured.setType} />
@@ -267,12 +265,18 @@ export function MockupHome({ layout, linkBase }: { layout: HomeLayout; linkBase:
 
   return (
     <div className="pb-4">
-      {layout === 'atelier' && <AtelierHero image={image} />}
+      <AnnouncementStrip />
+      {layout === 'window' && <WindowHero image={image} />}
       {layout === 'salon' && <SalonHero image={image} />}
       {layout === 'arch' && <ArchHero image={image} />}
 
-      <section aria-labelledby="mockup-featured" className="mx-auto max-w-[1280px] px-4 pt-6 pb-24 md:px-16">
-        {layout === 'atelier' && (
+      <TrustStrip />
+      <OccasionDoors products={withPhotos} />
+      <NamedCollections products={withPhotos} linkBase={linkBase} />
+      <CompleteTheLook product={withPhotos[3] ?? withPhotos[0]} />
+
+      <section aria-labelledby="mockup-featured" className="mx-auto max-w-[1280px] px-4 pt-16 pb-20 md:px-16 md:pt-20">
+        {layout === 'window' && (
           <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 border-b border-border">
             <h2 id="mockup-featured" className="mb-3 font-heading text-3xl lg:text-4xl">
               Featured pieces
@@ -281,7 +285,7 @@ export function MockupHome({ layout, linkBase }: { layout: HomeLayout; linkBase:
           </div>
         )}
         {layout === 'salon' && (
-          <div className="mb-10 pt-12">
+          <div className="mb-10">
             <h2 id="mockup-featured" className="mb-7 text-center font-heading text-3xl lg:text-[40px]">
               Featured pieces
             </h2>
@@ -299,7 +303,7 @@ export function MockupHome({ layout, linkBase }: { layout: HomeLayout; linkBase:
         <FeaturedGrid featured={featured} linkBase={linkBase} />
       </section>
 
-      <Story />
+      <StylingInvite />
     </div>
   )
 }
