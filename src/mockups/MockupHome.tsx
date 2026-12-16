@@ -188,9 +188,22 @@ function Buttons({ onTeal = false }: { onTeal?: boolean }) {
 
 /** The stakeholder's own hero: a wide photo that fades into the page behind the words. */
 function WindowHero({ image }: { image: HeroImage | null }) {
+  // Phones keep the desktop idea: the words sit on cream over the bottom of the photo, which fades into
+  // the page, instead of the photo standing alone above the headline.
   return (
-    <section className="relative md:min-h-[640px]">
-      <HeroPicture image={image} className="aspect-[4/3] md:absolute md:inset-y-0 md:right-0 md:left-[30%] md:aspect-auto" />
+    <section className="relative flex min-h-[clamp(640px,165vw,780px)] flex-col justify-end md:block md:min-h-[640px]">
+      <HeroPicture
+        image={image}
+        className="absolute inset-x-0 top-0 bottom-[38%] md:inset-y-0 md:right-0 md:bottom-0 md:left-[30%]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 md:hidden"
+        style={{
+          background:
+            'linear-gradient(0deg, var(--color-background) 0%, var(--color-background) 44%, color-mix(in oklch, var(--color-background) 70%, transparent) 54%, transparent 66%)',
+        }}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 hidden md:block"
@@ -199,7 +212,7 @@ function WindowHero({ image }: { image: HeroImage | null }) {
             'linear-gradient(90deg, var(--color-background) 0%, var(--color-background) 34%, color-mix(in oklch, var(--color-background) 75%, transparent) 46%, transparent 62%)',
         }}
       />
-      <div className="relative mx-auto max-w-[1280px] px-6 py-12 md:flex md:min-h-[640px] md:items-center md:px-16">
+      <div className="relative mx-auto w-full max-w-[1280px] px-6 pt-12 pb-12 md:flex md:min-h-[640px] md:items-center md:px-16">
         <div className="max-w-[520px]">
           <Eyebrow>{EYEBROW}</Eyebrow>
           <h1 className="mt-5 font-heading text-[clamp(2.75rem,6vw,5rem)] leading-[1.02]">{HEADLINE}</h1>
@@ -213,10 +226,11 @@ function WindowHero({ image }: { image: HeroImage | null }) {
 
 function SalonHero({ image }: { image: HeroImage | null }) {
   return (
-    <section className="relative md:h-[640px]">
-      <HeroPicture image={image} className="aspect-[4/3] md:absolute md:inset-0 md:aspect-auto" />
-      <div className="mx-auto max-w-[1280px] md:relative md:h-full md:px-16 md:py-16">
-        <div className="bar-teal flex flex-col justify-center px-6 py-12 md:h-full md:max-w-[540px] md:px-12">
+    // Phones keep the desktop idea: the teal panel sits over the photo rather than under it.
+    <section className="relative flex min-h-[clamp(640px,165vw,780px)] flex-col justify-end md:block md:h-[640px] md:min-h-0">
+      <HeroPicture image={image} className="absolute inset-x-0 top-0 bottom-[30%] md:inset-0" />
+      <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-4 md:h-full md:px-16 md:py-16">
+        <div className="bar-teal flex flex-col justify-center px-6 py-10 md:h-full md:max-w-[540px] md:px-12 md:py-12">
           <Eyebrow onTeal>{EYEBROW}</Eyebrow>
           <h1 className="mt-6 font-heading text-[clamp(2.5rem,5vw,3.75rem)] leading-[1.04]">{HEADLINE}</h1>
           <p className="mt-5 max-w-[40ch] text-[17px] leading-relaxed">{LEAD}</p>
