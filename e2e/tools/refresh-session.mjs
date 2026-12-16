@@ -2,6 +2,7 @@
 // Refreshes the saved Customer session that the dev-only end-to-end journeys use.
 //   npm run e2e:session               saves E2E_CUSTOMER_SESSION to .env.e2e.local
 //   npm run e2e:session -- --github   also stores it as the GitHub "dev" environment secret
+//   npm run e2e:session -- --headed   shows the browser, so you can see and pass any check Shopify shows
 // Shopify emails a one-time code to the test Customer. When the E2E mailbox Worker
 // is set up (wrangler.e2e-mailbox.toml), the code is read from its KV through your
 // Wrangler login and nothing needs typing; otherwise, or if no code arrives within
@@ -51,15 +52,22 @@ async function codeFromMailbox(since) {
   return null
 }
 
-const browser = await chromium.launch()
+const HEADED = process.argv.includes('--headed')
+const FAILURE_SHOT = 'test-results/e2e-session-failure.png'
+// The same Email field the signed-out sign-in journey looks for on Shopify's page.
+const EMAIL_FIELD = 'input[type="email"]:visible, input[name="email"]:visible, input[autocomplete="email"]:visible'
+
+const browser = await chromium.launch({ headless: !HEADED })
+let page
 try {
   const context = await browser.newContext()
-  const page = await context.newPage()
+  page = await context.newPage()
   page.setDefaultTimeout(30_000)
 
   await page.goto(`${BASE}/api/customer/sign-in?return_to=%2Faccount&login_hint=${encodeURIComponent(EMAIL)}`)
-  const email = page.locator('input[type="email"]:visible').first()
-  await email.waitFor()
+  // A headed run leaves time to pass a check by hand.
+  const email = page.locator(EMAIL_FIELD).first()
+  await email.waitFor({ timeout: HEADED ? 5 * 60_000 : 60_000 })
   if (!(await email.inputValue())) await email.fill(EMAIL)
   // Allow for clock skew between this machine and Cloudflare.
   const requestedAt = Date.now() - 30_000
@@ -100,6 +108,16 @@ try {
     if (result.status !== 0) throw new Error('gh secret set failed')
     console.log('Stored it as the GitHub "dev" environment secret E2E_CUSTOMER_SESSION.')
   }
+} catch (error) {
+  if (page) {
+    console.error(`Stopped on ${page.url()} (page title: "${await page.title().catch(() => '')}").`)
+    await page.screenshot({ path: FAILURE_SHOT, fullPage: true }).then(
+      () => console.error(`Saved a picture of that page to ${FAILURE_SHOT}.`),
+      () => {},
+    )
+    if (!HEADED) console.error('To watch the sign-in and pass any check yourself, run it again with --headed.')
+  }
+  throw error
 } finally {
   await browser.close()
 }
