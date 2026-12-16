@@ -45,7 +45,7 @@ test.describe("signed in with the saved session", () => {
     page,
   }) => {
     await page.goto("/account");
-    await expect(page.getByRole("heading", { name: /^HELLO,/ })).toBeVisible({
+    await expect(page.getByRole("heading", { name: /^Hello,/ })).toBeVisible({
       timeout: 30_000,
     });
     // The menu button is labelled with the Customer's name or, without one, their email.

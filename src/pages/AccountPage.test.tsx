@@ -62,7 +62,7 @@ describe('AccountPage', () => {
       session: { status: 'signed-in', customer: { id: 'c', name: 'Jane Doe', email: 'j@x.com' } },
     } as never)
     renderPage()
-    expect(screen.getByText('HELLO, JANE')).toBeInTheDocument()
+    expect(screen.getByText('Hello, Jane')).toBeInTheDocument()
     expect(screen.getByText('#1004').closest('a')).toHaveAttribute('href', '/account/orders/1004')
     expect(screen.queryByText('#1001')).not.toBeInTheDocument()
   })

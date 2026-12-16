@@ -67,7 +67,7 @@ test.describe('Bag page', () => {
     await expect(page.getByRole('heading', { level: 1, name: /Your Bag/ })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('link', { name: picked.single.title, exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: picked.multi.title, exact: true })).toBeVisible()
-    const subtotal = page.getByText('SUBTOTAL', { exact: true }).locator('xpath=following-sibling::span')
+    const subtotal = page.getByRole('main').getByText('Subtotal', { exact: true }).locator('xpath=following-sibling::span')
     await expect.poll(async () => money(await subtotal.innerText())).toBeCloseTo(sum, 2)
   })
 

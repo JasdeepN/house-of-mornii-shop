@@ -32,7 +32,7 @@ export function FAQAccordion({ className }: FAQAccordionProps) {
           key={i}
           value={`faq-${i}`}
         >
-          <AccordionTrigger className="text-sm tracking-[0.08em]">
+          <AccordionTrigger className="min-h-11 text-base">
             {item.question}
           </AccordionTrigger>
           <AccordionContent className="text-muted-foreground leading-relaxed">

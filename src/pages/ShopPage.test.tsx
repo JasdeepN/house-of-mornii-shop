@@ -162,7 +162,7 @@ describe('ShopPage', () => {
     const user = userEvent.setup()
     renderShop('/shop?type=Necklace&available=1&sort=newest')
 
-    expect(await screen.findByText('No Products match these filters')).toBeInTheDocument()
+    expect(await screen.findByText('No pieces match these filters')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
 
     expect(await screen.findByText(soldOut.title)).toBeInTheDocument()

@@ -1,85 +1,86 @@
-import React from 'react'
 import { Link } from 'react-router-dom'
-import { OrnamentalDivider } from '@/components/OrnamentalBorder'
-import { TrustBadges } from '@/components/TrustBadges'
+import { ArrowUp } from '@phosphor-icons/react'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
 import { getNewsletterConfig } from '@/lib/siteConfig'
 
-const policyLinks = [
-  { label: 'REFUND POLICY', href: '/policies/refund' },
-  { label: 'SHIPPING POLICY', href: '/policies/shipping' },
-  { label: 'PRIVACY POLICY', href: '/policies/privacy' },
-  { label: 'TERMS OF SERVICE', href: '/policies/terms' },
+/** The v1 "Cream window" footer: the brand, then a column for each kind of link. */
+const COLUMNS = [
+  {
+    title: 'Shop',
+    links: [
+      { label: 'All pieces', to: '/shop' },
+      { label: 'Collections', to: '/collections' },
+    ],
+  },
+  {
+    title: 'House',
+    links: [
+      { label: 'About', to: '/about' },
+      { label: 'Contact', to: '/contact' },
+      { label: 'Virtual styling', to: '/contact#styling' },
+    ],
+  },
+  {
+    title: 'Policies',
+    links: [
+      { label: 'Refunds and returns', to: '/policies/refund' },
+      { label: 'Shipping', to: '/policies/shipping' },
+      { label: 'Privacy', to: '/policies/privacy' },
+      { label: 'Terms of service', to: '/policies/terms' },
+    ],
+  },
 ]
 
-const footerLinks = [
-  { label: 'SHOP', href: '/shop' },
-  { label: 'COLLECTIONS', href: '/collections' },
-  { label: 'ABOUT', href: '/about' },
-  { label: 'CONTACT', href: '/contact' },
-]
+function backToTop() {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+}
 
 export function Footer() {
   const newsletter = getNewsletterConfig()
+  const year = new Date().getFullYear()
 
   return (
-    <footer className="glass-panel glass-panel--full glass-panel--flat bar-teal rounded-t-none relative z-50">
-      <div className="container mx-auto px-6 lg:px-20 py-10">
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
-          {/* Brand + tagline */}
-          <div className="flex flex-col items-center lg:items-start gap-3 text-center lg:text-left">
-            <div className="text-xl footer-brand-name">
-              <span className="font-bold tracking-wider text-foreground">HOUSE</span>
-              <span className="font-script text-2xl ml-2 footer-brand-gold text-accent">Mornii</span>
-            </div>
-            <p className="text-sm tracking-[0.15em] footer-tagline text-muted-foreground">
-              REGAL · RADIANT · MODERN
-            </p>
-            <nav aria-label="Footer" className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 mt-2">
-              {footerLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  to={link.href}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs tracking-[0.15em] text-muted-foreground hover:text-accent transition-colors"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-            <nav aria-label="Policies" className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4">
-              {policyLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  to={link.href}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs tracking-[0.15em] text-muted-foreground hover:text-accent transition-colors"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Trust badges */}
-          <div className="flex items-center justify-center">
-            <TrustBadges variant="compact" />
-          </div>
-
-          {/* Newsletter: hidden at launch (v1.1); set VITE_NEWSLETTER_ENABLED=true to show */}
-          {newsletter.enabled && (
-            <div className="flex items-center justify-center lg:justify-end">
-              <NewsletterSignup />
-            </div>
-          )}
+    <footer className="bar-teal relative z-50">
+      <div className="mx-auto grid max-w-[1280px] gap-10 px-6 py-14 sm:grid-cols-3 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-16">
+        <div className="sm:col-span-3 md:col-span-1">
+          <Link to="/" aria-label="House of Mornii, home" className="inline-flex flex-col gap-1 leading-none no-underline">
+            <span className="text-[11px] font-bold tracking-[0.3em]">HOUSE OF</span>
+            <span className="font-script text-[48px] leading-[1.2] text-gold-on-teal">Mornii</span>
+          </Link>
+          <p className="mt-2 text-sm tracking-[0.16em] uppercase">Regal · Radiant · Modern</p>
+          <p className="mt-4 max-w-[32ch] leading-relaxed">Curated South Asian jewellery, chosen calmly and worn memorably.</p>
         </div>
-
-        <OrnamentalDivider className="my-6" />
-
-        <div className="text-center">
-          <p className="text-xs footer-copyright text-muted-foreground leading-relaxed">
-            © {new Date().getFullYear()} House of Mornii. All rights reserved.
-            {' '}Heritage-inspired costume jewellery for life's most precious moments.
-          </p>
-        </div>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <p className="mb-2 text-xs tracking-[0.2em] text-gold-on-teal uppercase">{column.title}</p>
+            <ul>
+              {column.links.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className="inline-flex min-h-11 items-center text-[15px] no-underline hover:underline">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+        {newsletter.enabled && (
+          <div className="sm:col-span-3 md:col-span-4">
+            <NewsletterSignup />
+          </div>
+        )}
+      </div>
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 border-t border-border px-6 py-2 text-sm md:px-16">
+        <span>&copy; {year} House of Mornii</span>
+        <button
+          type="button"
+          onClick={backToTop}
+          className="inline-flex min-h-11 items-center gap-1.5 text-gold-on-teal underline underline-offset-4"
+        >
+          <ArrowUp size={16} aria-hidden="true" />
+          Back to top
+        </button>
       </div>
     </footer>
   )

@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
-import { renderWithProviders, renderWithRouter, userEvent } from '@/test/utils'
+import { renderWithProviders, userEvent } from '@/test/utils'
 
 vi.mock('@/lib/shopify/client', () => ({
   IS_CONFIGURED: true,
@@ -12,30 +12,11 @@ vi.mock('@/hooks/use-mobile', () => ({
   useIsMobile: () => false,
 }))
 
-import { CollectionsSection } from '@/components/CollectionsSection'
 import { CartPage } from '@/pages/CartPage'
 import { ContactPage } from '@/pages/ContactPage'
 
 afterEach(() => {
   vi.unstubAllEnvs()
-})
-
-// ── Phase 1a: CollectionsSection copy fix ─────────────────────────────────────
-
-describe('CollectionsSection copy', () => {
-  it('does not reference Parisfall or eyeshadow', () => {
-    renderWithRouter(<CollectionsSection />)
-
-    const section = document.querySelector('#collections')!
-    expect(section.textContent).not.toMatch(/parisfall/i)
-    expect(section.textContent).not.toMatch(/eyeshadow/i)
-  })
-
-  it('contains appropriate brand copy', () => {
-    renderWithRouter(<CollectionsSection />)
-
-    expect(screen.getByText(/curated jewellery collections/i)).toBeInTheDocument()
-  })
 })
 
 // ── Phase 1b: CartPage renders ────────────────────────────────────────────────
@@ -44,7 +25,7 @@ describe('CartPage', () => {
   it('renders with Your Bag heading', () => {
     renderWithProviders(<CartPage />, { initialEntries: ['/cart'] })
 
-    expect(screen.getByText('Your Bag')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Your Bag' })).toBeInTheDocument()
   })
 })
 
@@ -57,7 +38,7 @@ describe('ContactPage Book a Styling', () => {
     renderWithProviders(<ContactPage />, { initialEntries: ['/contact'] })
 
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument()
-    expect(screen.queryByText('LOCATION')).not.toBeInTheDocument()
+    expect(screen.queryByText('Location')).not.toBeInTheDocument()
   })
 
   it('offers no booking button, and no mailto action, without a Turnstile site key', () => {
@@ -65,7 +46,7 @@ describe('ContactPage Book a Styling', () => {
 
     renderWithProviders(<ContactPage />, { initialEntries: ['/contact'] })
 
-    expect(screen.queryByText('BOOK YOUR APPOINTMENT')).not.toBeInTheDocument()
+    expect(screen.queryByText('Book your appointment')).not.toBeInTheDocument()
   })
 
   it('reveals the styling form from the button', async () => {
@@ -73,7 +54,7 @@ describe('ContactPage Book a Styling', () => {
     window.turnstile = { render: () => 'w', reset: () => {}, remove: () => {} }
 
     renderWithProviders(<ContactPage />, { initialEntries: ['/contact'] })
-    const button = screen.getByRole('button', { name: 'BOOK YOUR APPOINTMENT' })
+    const button = screen.getByRole('button', { name: 'Book your appointment' })
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByLabelText('Message')).not.toBeInTheDocument()
 

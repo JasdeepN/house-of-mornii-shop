@@ -89,7 +89,7 @@ describe('OrderDetailPage', () => {
   it('renders items, totals, status and shipping address', () => {
     session.mockReturnValue(signedIn as never)
     renderPage()
-    expect(screen.getByRole('heading', { name: 'ORDER #1123' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Order #1123' })).toBeInTheDocument()
     expect(screen.getByText('Ring')).toBeInTheDocument()
     expect(screen.getByText('Quantity: 2')).toBeInTheDocument()
     expect(screen.getByText('52.00 CAD')).toBeInTheDocument()
@@ -101,7 +101,7 @@ describe('OrderDetailPage', () => {
     session.mockReturnValue(signedIn as never)
     useOrderMock.mockReturnValue({ data: null, isLoading: false } as never)
     renderPage()
-    expect(screen.getByText('ORDER NOT FOUND')).toBeInTheDocument()
+    expect(screen.getByText('Order not found')).toBeInTheDocument()
   })
 
   it('shows loading while the Order loads', () => {

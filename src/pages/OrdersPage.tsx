@@ -1,6 +1,6 @@
 import { useOrders } from '@/lib/customer'
-import { PageBreadcrumb } from '@/components/PageBreadcrumb'
-import { Button } from '@/components/ui/button'
+import { PageShell } from '@/components/layout/PageShell'
+import { primaryButtonClass, secondaryButtonClass } from '@/components/layout/styles'
 import { Link } from 'react-router-dom'
 import { AccountGate } from './account/AccountGate'
 import { formatDate, formatMoney, gidTail, humanStatus } from './account/format'
@@ -19,72 +19,55 @@ function OrdersList() {
   const orders = data?.pages.flatMap((p) => p.orders) ?? []
 
   return (
-    <div className="min-h-screen pt-8 pb-16">
-      <div className="container mx-auto px-6 lg:px-20">
-        <PageBreadcrumb items={[
-          { label: 'Account', to: '/account' },
-          { label: 'Orders', to: '/account/orders' },
-        ]} className="mb-10" />
-
-        <h1 className="text-2xl tracking-widest mb-8">ORDER HISTORY</h1>
-
-        {orders.length === 0 ? (
-          <div className="glass-panel p-12 golden-glow text-center">
-            <p className="text-muted-foreground mb-6">You haven't placed any orders yet.</p>
-            <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90 tracking-widest">
-              <Link to="/shop">START SHOPPING</Link>
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-4">
+    <PageShell title="Order history" breadcrumb={[{ label: 'Account', to: '/account' }, { label: 'Orders' }]}>
+      {orders.length === 0 ? (
+        <div className="border border-border bg-card p-10 text-center">
+          <p className="mb-6 text-muted-foreground">You haven't placed any orders yet.</p>
+          <Link to="/shop" className={primaryButtonClass}>
+            Start shopping
+          </Link>
+        </div>
+      ) : (
+        <>
+          <ul className="divide-y divide-border border-y border-border">
             {orders.map((order) => (
-              <Link key={order.id} to={`/account/orders/${gidTail(order.id)}`} className="block">
-                <div className="glass-panel p-6 golden-glow hover:scale-[1.01] transition-transform">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg tracking-widest font-medium">{order.name}</h3>
-                        <span className={`px-2 py-0.5 text-xs rounded-full capitalize ${
+              <li key={order.id}>
+                <Link
+                  to={`/account/orders/${gidTail(order.id)}`}
+                  className="flex flex-col justify-between gap-4 py-6 no-underline hover:bg-card md:flex-row md:items-center"
+                >
+                  <div>
+                    <div className="mb-1 flex items-center gap-3">
+                      <h2 className="font-heading text-2xl">{order.name}</h2>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs capitalize ${
                           order.financialStatus === 'PAID'
                             ? 'bg-primary text-primary-foreground'
-                            : 'bg-secondary text-foreground border border-border'
-                        }`}>
-                          {humanStatus(order.financialStatus)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Placed on {formatDate(order.processedAt)}
-                      </p>
-                    </div>
-                    <div className="text-right md:text-left">
-                      <p className="text-xl font-medium">{formatMoney(order.totalPrice)}</p>
-                      <Button
-                        asChild
-                        variant="outline"
-                        className="mt-2 border-gold/30 hover:bg-accent/10 text-sm tracking-widest"
+                            : 'border border-border bg-card text-foreground'
+                        }`}
                       >
-                        <span>VIEW DETAILS</span>
-                      </Button>
+                        {humanStatus(order.financialStatus)}
+                      </span>
                     </div>
+                    <p className="text-sm text-muted-foreground">Placed on {formatDate(order.processedAt)}</p>
                   </div>
-                </div>
-              </Link>
+                  <div className="flex items-center gap-6 md:text-right">
+                    <p className="text-xl font-bold">{formatMoney(order.totalPrice)}</p>
+                    <span className="text-sm text-primary underline underline-offset-4">View details</span>
+                  </div>
+                </Link>
+              </li>
             ))}
-            {hasNextPage && (
-              <div className="text-center pt-4">
-                <Button
-                  variant="outline"
-                  onClick={() => fetchNextPage()}
-                  disabled={isFetchingNextPage}
-                  className="border-gold/30 hover:bg-accent/10 tracking-widest"
-                >
-                  {isFetchingNextPage ? 'LOADING...' : 'LOAD MORE'}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+          </ul>
+          {hasNextPage && (
+            <div className="pt-8 text-center">
+              <button type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage} className={secondaryButtonClass}>
+                {isFetchingNextPage ? 'Loading...' : 'Load more'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </PageShell>
   )
 }

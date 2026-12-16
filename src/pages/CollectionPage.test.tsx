@@ -60,7 +60,7 @@ describe('CollectionPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Everyday' })
 
     const nav = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(within(nav).getByRole('link', { name: 'COLLECTIONS' })).toHaveAttribute('href', '/collections')
+    expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/collections')
   })
 
   it('lists the Types of the Collection and writes ?type= when one is chosen', async () => {
@@ -101,6 +101,6 @@ describe('CollectionPage', () => {
     shopifyFetch.mockResolvedValue({ collection: null })
     renderAt('/collections/missing')
 
-    expect(await screen.findByRole('heading', { name: 'Collection Not Found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Collection not found' })).toBeInTheDocument()
   })
 })

@@ -48,16 +48,18 @@ React 19, TypeScript, Vite 7, React Router 7, TanStack Query, Tailwind CSS 4, Fr
 
 v1.0 ships light only: `useTheme` always returns light and ignores stored preferences. No dark mode.
 
+- **Page frame (the stakeholder's v1 "Cream window" design):** every page in `src/pages` renders inside `<PageShell>` from `src/components/layout/PageShell.tsx` (or `ProductListingLayout`, which wraps it). Use its `Container`, `SectionHeading`, `Eyebrow` and `SampleTag`, and the button, panel and field classes in `src/components/layout/styles.ts`; never set a page's own width, gutters or title size. `src/pages/pages-use-page-shell.test.ts` enforces this. Read `docs/05-styling-system.md` (Page frame) before adding a page.
+
 - Colors: OKLCH only, via Tailwind tokens (`bg-accent`) or inline `oklch()`. Defined once in `src/tailwind.css` (`:root`, `@theme`): `background` `oklch(0.924 0.027 78.2)`, `foreground` `oklch(0.335 0.045 193.0)`, `card`, `muted`, `muted-foreground`, `border`, `primary`/`accent` teal `oklch(0.336 0.054 200.5)` (#063F42), `primary-hover`, `gold`, `gold-on-teal`.
 - Contrast: gold is decoration, never text (2.6:1 on the page). Use `gold-on-teal` for accents on teal only (6.2:1). Text meets WCAG AA (ratios in `PRD.md`).
 - Fonts: Noto Serif Display, self-hosted as `Mornii Display` (`font-heading`, weight 400); Arial for text (`font-body`); Great Vibes (`font-script`) for "Mornii" only.
 - Header and footer: `.bar-teal` in `src/index.scss`. Teal at 94% with a light blur, champagne text, `gold-on-teal` accents, square corners. It remaps the tokens inside the bar; use `.on-page` to restore page colors.
 - Header: a champagne logo row (scrolls away) above the sticky `.bar-teal` bar. The logo's lettering is dark teal, so it never sits on teal. `.glass-panel` sets `position: relative` in unlayered CSS, which overrides Tailwind's `sticky`; the header carries an inline `position: sticky`.
 - Brand: logo, tab icon and sharing image come from Shopify Settings > Brand (`shop.brand`), not the repo. The logo and cover image come through `useShopBrand()`; the tab icon and sharing image are also baked into `index.html` at build by `shopifyBrandPlugin` (`src/lib/shopify/brand-head.ts`). Fallbacks: the lettering lockup, the static `public/og-image.png` (logo-free), and no injected tab icon. The stakeholder's logo files never enter this public repo (`docs/assets/brand/` is git-ignored).
-- Layout C: `ProductCard` (whole photo on a square panel, Type label, "From" price, sale and Sold out badges, round quick-add button via `QuickAddDialog`) is the only Product card, including related Products. `CollectionCard` reuses it. `ProductGrid` is 3 columns, 2 at 1100px and below.
+- Layout C: `ProductCard` (whole photo on a square panel, Type label, "From" price, sale and Sold out badges, round quick-add button via `QuickAddDialog`) is the only Product card, including the product page's pairing. `CollectionCard` reuses it. `ProductGrid` is 3 columns, 2 at 1100px and below.
 - Listings: `ShopPage` and `CollectionPage` render `ProductListingLayout` (sidebar on desktop, chips on phones). State lives in the URL: `type`, `available=1`, `sort`; defaults are left out. The rules live in `src/lib/shopify/catalog.ts` (`parseListingFilters`, `withListingFilters`, `viewListing`, `PRODUCT_SORTS`, `quickAdd`).
 - No shipping or returns claims (no "Free Shipping", "Easy Returns", "Authenticity Guaranteed").
-- `OrnamentalBorder` is a plain glass panel (default padding `p-6 md:p-8 lg:p-10`, glow off); its content needs `relative z-10`.
+- Panels use `panelClass`; `OrnamentalBorder` and `BaroqueCard` were removed with the v1 design.
 - Motion: reveals use `duration` 0.6-0.9; stagger list items about 0.12-0.2s.
 - Decorative images use `alt=""`.
 - Launch rules (enforced by `e2e/read-only/launch-checks.spec.ts`; every change keeps them):

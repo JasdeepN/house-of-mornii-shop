@@ -1,11 +1,14 @@
 import { useMemo, type ReactNode } from 'react'
 import { PRODUCT_SORTS, viewListing, type ListingFilters, type ProductSort, type ProductSummary } from '@/lib/shopify'
 import { ProductGrid } from '@/components/ProductGrid'
+import { PageShell } from '@/components/layout/PageShell'
+import { primaryButtonClass } from '@/components/layout/styles'
+import type { BreadcrumbItem } from '@/components/PageBreadcrumb'
 
 interface ProductListingLayoutProps {
   title: string
-  /** Shown above the title and results, for example a PageBreadcrumb. */
-  breadcrumb?: ReactNode
+  /** The levels above this list; Home is added in front. */
+  breadcrumb?: BreadcrumbItem[]
   intro?: ReactNode
   /** The whole listing, before Type and Hide sold out are applied. */
   products: ProductSummary[]
@@ -47,15 +50,9 @@ export function ProductListingLayout({
   )
 
   return (
-    <div className="min-h-screen bg-background pb-28 pt-8">
-      {breadcrumb && <div className="mx-auto mb-8 w-[min(100%-112px,1440px)] max-[1100px]:w-[min(100%-72px,1440px)] max-[760px]:w-[min(100%-44px,1440px)]">{breadcrumb}</div>}
-      <div className="mx-auto grid w-[min(100%-112px,1440px)] grid-cols-[250px_minmax(0,1fr)] items-start gap-11 max-[1100px]:w-[min(100%-72px,1440px)] max-[760px]:w-[min(100%-44px,1440px)] max-[760px]:grid-cols-1 max-[760px]:gap-0">
+    <PageShell title={title} breadcrumb={breadcrumb} lead={intro}>
+      <div className="grid grid-cols-[220px_minmax(0,1fr)] items-start gap-12 max-[760px]:grid-cols-1 max-[760px]:gap-0 lg:grid-cols-[250px_minmax(0,1fr)]">
         <div className="sticky top-28 max-[760px]:static">
-          <h1 className="mb-5 font-heading text-[40px] font-normal normal-case leading-[1.1] tracking-normal text-foreground max-[760px]:mb-3.5">
-            {title}
-          </h1>
-          {intro && <div className="mb-5 text-base leading-relaxed text-muted-foreground">{intro}</div>}
-
           <aside aria-label="Filters" className="max-[760px]:hidden">
             <div className="border-t border-border pb-4 pt-4">
               <h2 className={groupHeading}>Type</h2>
@@ -155,7 +152,7 @@ export function ProductListingLayout({
           </div>
 
           {isLoading ? (
-            <p role="status" className="py-20 text-center tracking-widest text-muted-foreground">
+            <p role="status" className="py-20 text-center text-muted-foreground">
               Loading products...
             </p>
           ) : error ? (
@@ -171,17 +168,13 @@ export function ProductListingLayout({
                 <div className="py-16 text-center">
                   {filters.type !== null || filters.hideSoldOut ? (
                     <>
-                      <p className="mb-5 text-lg text-foreground">No Products match these filters</p>
-                      <button
-                        type="button"
-                        className="min-h-11 rounded-full bg-primary px-6 text-primary-foreground hover:bg-primary-hover"
-                        onClick={clearFilters}
-                      >
+                      <p className="mb-5 text-lg text-foreground">No pieces match these filters</p>
+                      <button type="button" className={primaryButtonClass} onClick={clearFilters}>
                         Clear filters
                       </button>
                     </>
                   ) : (
-                    <p className="text-lg text-muted-foreground">No Products found.</p>
+                    <p className="text-lg text-muted-foreground">No pieces here yet.</p>
                   )}
                 </div>
               )}
@@ -189,6 +182,6 @@ export function ProductListingLayout({
           )}
         </section>
       </div>
-    </div>
+    </PageShell>
   )
 }

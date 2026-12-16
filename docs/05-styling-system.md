@@ -21,7 +21,7 @@ graph TB
     subgraph Components["Component Classes"]
         Glass[glass-panel variants]
         GoldenGlow[.golden-glow]
-        Ornamental[OrnamentalBorder styles]
+        Frame[PageShell page frame]
     end
 
     SCSS --> Components
@@ -48,17 +48,40 @@ Every new design follows these, and stakeholder reviews judge options against th
 6. **Search is on every page**, phones included.
 7. **Words stay consistent.** One name per action ("Add to bag", then "Added to bag"), "Bag" never "Cart" in Shopper-facing text, sentence case for labels, and error messages that say how to fix the problem.
 
-## Design Mockups (`/v1`, `/v2`, `/v3`)
+## Page frame (v1 "Cream window")
 
-Throwaway versions of the home and product pages for the stakeholder's live review on `dev.houseofmornii.com`. They use the real catalog, Bag and enquiry form; every other page stays as it is.
+The stakeholder picked v1, "Cream window", on 2026-12-16. It is now the live design; the `/v1`, `/v2` and `/v3` mockup links redirect to the real pages.
 
-- `/v1`, `/v2`, `/v3` show a home page; `/vN/products/<handle>` shows a product page. Any other `/vN/...` path goes to the live page. Product cards inside a version link inside it.
-- Since 2026-12-15 every version is built around the stakeholder's own home and product page mockup: announcement strip, promises strip, Shop by occasion, named collections (Noor, Rang, Heer), Complete the look, Featured pieces, styling invitation; on the product page a collection line, occasion and outfit tags, "Will this suit my outfit?", a dispatch/delivery/styling row, four detail panels and one pairing. Its shared sections are in `src/mockups/sections.tsx`. Words the store has no data for yet carry a **Sample** tag.
-- Which hero, product page and footer each version shows is set in `src/mockups/versions.ts`: v1 Cream window (the stakeholder's fading-photo hero, gallery product page, column footer), v2 Teal salon (teal panel hero, jewel box, signature footer), v3 Jharokha arch (arch hero, jewel box, signature footer). The salon and arch options come from the "House of Mornii UI options" design canvas.
-- Sample-only parts need new store data or features before the winner is built for real: occasion and collection grouping in Shopify, Product metafields for set contents, measurements, styling notes, care, outfit colours and a chosen pairing (#31), a stock count (inventory access), a confirmed dispatch time (no shipping claims until then), and photo upload on the styling form.
-- A bar at the bottom left switches version on the same page or opens the live page.
-- Only development builds and the `dev` deploy include them (`VITE_MOCKUPS=true` in `deploy-site.yml`); production builds leave the code out. Pages are `noindex`.
-- Once the stakeholder picks, rebuild the winner in the real pages (test-first), then delete `src/mockups/`, its routes and footer switch in `src/App.tsx`, `linkBase` on `ProductCard` if unused, and the `VITE_MOCKUPS` line.
+**Every page in `src/pages` renders inside `<PageShell>`** from [`src/components/layout/PageShell.tsx`](src/components/layout/PageShell.tsx), or inside `ProductListingLayout` for product grids, which wraps `PageShell` itself. `src/pages/pages-use-page-shell.test.ts` fails the build when a page does not, or when it brings back an old style (`container mx-auto`, `OrnamentalBorder`, `glass-panel`, `tracking-widest`). Only the home page, the product page and `/_health` lay out their own bands, and they still use the shared `Container`.
+
+`PageShell` gives every page the same width (1280px), gutters (24px, 64px from `md`), breadcrumb, title size, lead line and bottom spacing:
+
+```tsx
+<PageShell
+  title="Addresses"
+  breadcrumb={[{ label: 'Account', to: '/account' }, { label: 'Addresses' }]} // Home is added in front
+  lead="Manage the shipping addresses saved to your account."
+  actions={<button className={primaryButtonClass}>Add address</button>}
+  width="narrow" // optional: 768px for reading pages and forms
+>
+  ...
+</PageShell>
+```
+
+Building blocks, so a page never sets its own spacing or type sizes:
+
+| Piece | Where | Use for |
+|---|---|---|
+| `Container` | `layout/PageShell` | Full-width bands (home, product) that need the page's width and gutters |
+| `SectionHeading` | `layout/PageShell` | A section's h2 with optional eyebrow and lead |
+| `Eyebrow` | `layout/PageShell` | The small label above a heading, only where it adds meaning |
+| `SampleTag` | `layout/PageShell` | Marks words the store has no data for yet |
+| `primaryButtonClass`, `secondaryButtonClass`, `textLinkClass` | `layout/styles` | Teal filled, teal outline and underlined text actions (all at least 44px tall) |
+| `panelClass`, `fieldLabelClass`, `fieldInputClass` | `layout/styles` | Bordered cards, form labels and 44px inputs |
+
+Rules that go with it: sentence case everywhere in page content (the teal nav bar keeps the stakeholder's small capitals), titles in `font-heading`, no gold text outside `bar-teal`, and words without store data carry a `SampleTag`.
+
+The home page sections are in `src/components/home/`, the product page pieces in `src/components/product/ProductDetails.tsx`. Sample-only parts still need store data before they can be real: occasion and collection grouping in Shopify, Product metafields for set contents, measurements, styling notes, care, outfit colours and a chosen pairing (#31), a stock count, a confirmed dispatch time (no shipping claims until then), and photo upload on the styling form.
 
 ## Tailwind CSS 4 Setup
 
@@ -272,7 +295,7 @@ The golden glow creates a soft under-lighting effect beneath glass panels:
 
 | Component | Default | Override |
 |-----------|---------|----------|
-| [`OrnamentalBorder`](src/components/OrnamentalBorder.tsx) | Applied | `noGlow` prop |
+| None in pages since v1 | | |
 
 ## SCSS Mixins
 

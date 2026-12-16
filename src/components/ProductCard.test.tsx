@@ -69,13 +69,6 @@ describe('ProductCard', () => {
     expect(screen.getByText('Necklace')).toBeInTheDocument()
   })
 
-  it('puts a link base in front of the Product link', () => {
-    const [product] = listingOf([{ id: 'a', type: 'Necklace', available: true }])
-    renderWithRouter(<ProductCard product={product} linkBase="/v2" />)
-
-    expect(screen.getByTestId('product-card')).toHaveAttribute('href', '/v2/products/a')
-  })
-
   it('marks a sold-out Product and disables the + button', () => {
     const [product] = listingOf([{ id: 'a', type: '', available: false }])
     renderWithRouter(<ProductCard product={product} />)

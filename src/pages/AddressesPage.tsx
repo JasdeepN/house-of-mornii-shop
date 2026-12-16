@@ -1,9 +1,14 @@
 import { useState, useCallback, useMemo } from 'react'
-import { PageBreadcrumb } from '@/components/PageBreadcrumb'
-import { Button } from '@/components/ui/button'
+import { PageShell } from '@/components/layout/PageShell'
+import {
+  fieldInputClass,
+  panelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  textLinkClass,
+} from '@/components/layout/styles'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
-import { OrnamentalBorder } from '@/components/OrnamentalBorder'
 import { Plus, PencilSimple, Trash, Star, AddressBook } from '@phosphor-icons/react'
 import {
   useAddresses,
@@ -166,206 +171,171 @@ function AddressesContent() {
 
   const showForm = isCreating || !!editingId
 
+  const addButton = (
+    <button type="button" onClick={startCreate} className={primaryButtonClass}>
+      <Plus className="mr-2 size-4" aria-hidden="true" /> Add address
+    </button>
+  )
+
   return (
-    <div className="min-h-screen pt-8 pb-16">
-      <div className="container mx-auto px-6 lg:px-20">
-        <PageBreadcrumb items={[
-          { label: 'Account', to: '/account' },
-          { label: 'Addresses', to: '/account/addresses' },
-        ]} className="mb-10" />
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl tracking-widest mb-2">ADDRESSES</h1>
-            <p className="text-muted-foreground">
-              Manage the shipping addresses saved to your account.
-            </p>
-          </div>
-          {!showForm && (
-            <Button
-              onClick={startCreate}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 tracking-widest shrink-0"
-            >
-              <Plus className="mr-2 h-4 w-4" /> ADD ADDRESS
-            </Button>
-          )}
-        </div>
-
-        {showForm && (
-          <OrnamentalBorder className="mb-8">
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <h2 className="text-lg tracking-widest mb-2">
-                {editingId ? 'EDIT ADDRESS' : 'NEW ADDRESS'}
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  placeholder="First name"
-                  value={formData.firstName}
-                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                  className="bg-card/50 border-gold/30"
-                />
-                <Input
-                  placeholder="Last name"
-                  value={formData.lastName}
-                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  className="bg-card/50 border-gold/30"
-                />
-              </div>
+    <PageShell
+      title="Addresses"
+      breadcrumb={[{ label: 'Account', to: '/account' }, { label: 'Addresses' }]}
+      lead="Manage the shipping addresses saved to your account."
+      actions={!showForm && addresses.length > 0 ? addButton : undefined}
+    >
+      {showForm && (
+        <div className={`${panelClass} mb-8 max-w-3xl`}>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <h2 className="mb-2 font-heading text-2xl">{editingId ? 'Edit address' : 'New address'}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                placeholder="Address line 1"
-                value={formData.address1}
-                onChange={(e) => setFormData({ ...formData, address1: e.target.value })}
+                placeholder="First name"
+                value={formData.firstName}
+                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                className={fieldInputClass}
+              />
+              <Input
+                placeholder="Last name"
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                className={fieldInputClass}
+              />
+            </div>
+            <Input
+              placeholder="Address line 1"
+              value={formData.address1}
+              onChange={(e) => setFormData({ ...formData, address1: e.target.value })}
+              required
+              className={fieldInputClass}
+            />
+            <Input
+              placeholder="Address line 2 (optional)"
+              value={formData.address2}
+              onChange={(e) => setFormData({ ...formData, address2: e.target.value })}
+              className={fieldInputClass}
+            />
+            <Input
+              placeholder="Company (optional)"
+              value={formData.company}
+              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+              className={fieldInputClass}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                placeholder="City"
+                value={formData.city}
+                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                 required
-                className="bg-card/50 border-gold/30"
+                className={fieldInputClass}
               />
               <Input
-                placeholder="Address line 2 (optional)"
-                value={formData.address2}
-                onChange={(e) => setFormData({ ...formData, address2: e.target.value })}
-                className="bg-card/50 border-gold/30"
+                placeholder="Province/State"
+                value={formData.zoneCode}
+                onChange={(e) => setFormData({ ...formData, zoneCode: e.target.value })}
+                className={fieldInputClass}
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <select
+                aria-label="Country"
+                value={formData.countryCode}
+                onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
+                required
+                className="h-11 w-full rounded-md border border-input bg-card px-3 text-foreground"
+              >
+                <option value="">Country</option>
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
               <Input
-                placeholder="Company (optional)"
-                value={formData.company}
-                onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                className="bg-card/50 border-gold/30"
+                placeholder="Postal/Zip code"
+                value={formData.zip}
+                onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
+                className={fieldInputClass}
               />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  placeholder="City"
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  required
-                  className="bg-card/50 border-gold/30"
-                />
-                <Input
-                  placeholder="Province/State"
-                  value={formData.zoneCode}
-                  onChange={(e) => setFormData({ ...formData, zoneCode: e.target.value })}
-                  className="bg-card/50 border-gold/30"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <select
-                  aria-label="Country"
-                  value={formData.countryCode}
-                  onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
-                  required
-                  className="h-9 w-full rounded-md border border-gold/30 bg-card/50 px-3 text-sm"
-                >
-                  <option value="">Country</option>
-                  {countries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <Input
-                  placeholder="Postal/Zip code"
-                  value={formData.zip}
-                  onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
-                  className="bg-card/50 border-gold/30"
-                />
-              </div>
-              <Input
-                placeholder="Phone (optional)"
-                value={formData.phoneNumber}
-                onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                className="bg-card/50 border-gold/30"
+            </div>
+            <Input
+              placeholder="Phone (optional)"
+              value={formData.phoneNumber}
+              onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+              className={fieldInputClass}
+            />
+
+            <div className="flex min-h-11 items-center gap-2">
+              <Checkbox
+                id="makeDefault"
+                checked={formData.makeDefault}
+                onCheckedChange={(checked) => setFormData({ ...formData, makeDefault: checked === true })}
               />
+              <label htmlFor="makeDefault" className="text-sm">
+                Make this my default address
+              </label>
+            </div>
 
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="makeDefault"
-                  checked={formData.makeDefault}
-                  onCheckedChange={(checked) => setFormData({ ...formData, makeDefault: checked === true })}
-                />
-                <label htmlFor="makeDefault" className="text-sm text-muted-foreground">
-                  Make this my default address
-                </label>
-              </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-2">
+              <button type="submit" disabled={isSubmitting} className={primaryButtonClass}>
+                {isSubmitting ? 'Saving...' : 'Save address'}
+              </button>
+              <button type="button" onClick={cancelForm} className={secondaryButtonClass}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-2">
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold tracking-widest"
-                >
-                  {isSubmitting ? 'SAVING...' : 'SAVE ADDRESS'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={cancelForm}
-                  className="border-gold/30 hover:bg-accent/10 tracking-widest"
-                >
-                  CANCEL
-                </Button>
-              </div>
-            </form>
-          </OrnamentalBorder>
-        )}
-
-        {addresses.length === 0 && !showForm ? (
-          <div className="glass-panel p-12 golden-glow text-center">
-            <AddressBook size={40} className="mx-auto mb-4 text-accent" weight="bold" />
-            <p className="text-muted-foreground mb-6">You haven't added any addresses yet.</p>
-            <Button
-              onClick={startCreate}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 tracking-widest"
-            >
-              <Plus className="mr-2 h-4 w-4" /> ADD ADDRESS
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {addresses.map((address) => (
-              <div key={address.id} className="glass-panel p-6 golden-glow">
-                <div className="flex items-start justify-between mb-3">
-                  <p className="font-medium tracking-wide">
-                    {address.firstName} {address.lastName}
-                  </p>
-                  {defaultAddressId === address.id && (
-                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent">
-                      <Star size={12} weight="fill" /> DEFAULT
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground">{address.address1}</p>
-                {address.address2 && (
-                  <p className="text-sm text-muted-foreground">{address.address2}</p>
-                )}
-                <p className="text-sm text-muted-foreground">
-                  {address.city}, {address.zoneCode} {address.zip}
+      {addresses.length === 0 && !showForm ? (
+        <div className={`${panelClass} text-center`}>
+          <AddressBook size={36} className="mx-auto mb-4 text-primary" aria-hidden="true" />
+          <p className="mb-6 text-muted-foreground">You haven't added any addresses yet.</p>
+          {addButton}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {addresses.map((address) => (
+            <div key={address.id} className={panelClass}>
+              <div className="flex items-start justify-between mb-3">
+                <p className="font-bold">
+                  {address.firstName} {address.lastName}
                 </p>
-                <p className="text-sm text-muted-foreground">{countryName(address.countryCode)}</p>
-                {address.phoneNumber && (
-                  <p className="text-sm text-muted-foreground mt-1">{address.phoneNumber}</p>
+                {defaultAddressId === address.id && (
+                  <span className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs text-primary-foreground">
+                    <Star size={12} weight="fill" aria-hidden="true" /> Default
+                  </span>
                 )}
-
-                <div className="flex flex-wrap items-center gap-2 mt-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => startEdit(address)}
-                    className="border-gold/30 hover:bg-accent/10 text-xs tracking-widest"
-                  >
-                    <PencilSimple className="mr-1 h-3 w-3" /> EDIT
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(address.id)}
-                    className="text-destructive hover:bg-destructive/10 text-xs tracking-widest"
-                  >
-                    <Trash className="mr-1 h-3 w-3" /> DELETE
-                  </Button>
-                </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+              <p className="text-sm text-muted-foreground">{address.address1}</p>
+              {address.address2 && (
+                <p className="text-sm text-muted-foreground">{address.address2}</p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {address.city}, {address.zoneCode} {address.zip}
+              </p>
+              <p className="text-sm text-muted-foreground">{countryName(address.countryCode)}</p>
+              {address.phoneNumber && (
+                <p className="text-sm text-muted-foreground mt-1">{address.phoneNumber}</p>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center gap-4">
+                <button type="button" onClick={() => startEdit(address)} className={`${textLinkClass} gap-1.5`}>
+                  <PencilSimple className="size-4" aria-hidden="true" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(address.id)}
+                  className="inline-flex min-h-11 items-center gap-1.5 px-2 text-destructive underline underline-offset-4"
+                >
+                  <Trash className="size-4" aria-hidden="true" /> Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </PageShell>
   )
 }

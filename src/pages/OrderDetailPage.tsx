@@ -1,8 +1,7 @@
 import { useParams, Link } from 'react-router-dom'
 import { useOrder } from '@/lib/customer'
-import { PageBreadcrumb } from '@/components/PageBreadcrumb'
-import { Button } from '@/components/ui/button'
-import { ArrowLeft } from '@phosphor-icons/react'
+import { PageShell } from '@/components/layout/PageShell'
+import { secondaryButtonClass } from '@/components/layout/styles'
 import { AccountGate, LoadingState } from './account/AccountGate'
 import { formatDate, formatMoney, humanStatus } from './account/format'
 
@@ -22,131 +21,107 @@ function OrderDetail() {
 
   if (!order) {
     return (
-      <div className="min-h-screen pt-8 pb-16">
-        <div className="container mx-auto px-6 lg:px-20">
-          <PageBreadcrumb items={[
-            { label: 'Account', to: '/account' },
-            { label: 'Orders', to: '/account/orders' },
-            { label: 'Order' },
-          ]} />
-          <div className="glass-panel p-12 golden-glow text-center">
-            <h1 className="text-2xl tracking-widest mb-4">ORDER NOT FOUND</h1>
-            <p className="text-muted-foreground mb-6">
-              We couldn't find the order you're looking for.
-            </p>
-            <Button asChild variant="outline" className="border-gold/30 hover:bg-accent/10 tracking-widest">
-              <Link to="/account/orders">
-                <ArrowLeft className="mr-2 h-4 w-4" /> BACK TO ORDERS
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </div>
+      <PageShell
+        title="Order not found"
+        breadcrumb={[{ label: 'Account', to: '/account' }, { label: 'Orders', to: '/account/orders' }, { label: 'Order' }]}
+        lead="We couldn't find the order you're looking for."
+        width="narrow"
+      >
+        <Link to="/account/orders" className={secondaryButtonClass}>
+          Back to orders
+        </Link>
+      </PageShell>
     )
   }
 
   const shipping = order.shippingAddress
+  const panel = 'border border-border bg-card p-6'
+  const panelHeading = 'mb-4 font-heading text-2xl'
 
   return (
-    <div className="min-h-screen pt-8 pb-16">
-      <div className="container mx-auto px-6 lg:px-20">
-        <PageBreadcrumb items={[
-          { label: 'Account', to: '/account' },
-          { label: 'Orders', to: '/account/orders' },
-          { label: `Order ${order.name}` },
-        ]} />
+    <PageShell
+      title={`Order ${order.name}`}
+      breadcrumb={[{ label: 'Account', to: '/account' }, { label: 'Orders', to: '/account/orders' }, { label: `Order ${order.name}` }]}
+    >
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <section aria-labelledby="order-items" className={`${panel} lg:col-span-2`}>
+          <h2 id="order-items" className={panelHeading}>
+            Items ordered
+          </h2>
+          <ul className="divide-y divide-border">
+            {order.lineItems.map((item) => (
+              <li key={item.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                {item.image && (
+                  <img src={item.image.url} alt={item.image.altText ?? item.title} className="size-16 bg-muted object-contain" />
+                )}
+                <div className="flex-1">
+                  <p className="font-bold">{item.title}</p>
+                  {item.variantTitle && <p className="text-sm text-muted-foreground">{item.variantTitle}</p>}
+                  <p className="text-sm text-muted-foreground">Quantity: {item.quantity}</p>
+                </div>
+                {item.totalPrice && <p className="font-bold">{formatMoney(item.totalPrice)}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <div className="flex items-center gap-4 mb-8">
-          <Button asChild variant="ghost" size="icon">
-            <Link to="/account/orders" aria-label="Back to orders">
-              <ArrowLeft size={20} weight="bold" />
-            </Link>
-          </Button>
-          <h1 className="text-2xl tracking-widest">ORDER {order.name}</h1>
-        </div>
+        <div className="space-y-6">
+          <section aria-labelledby="order-summary" className={panel}>
+            <h2 id="order-summary" className={panelHeading}>
+              Order summary
+            </h2>
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Date</dt>
+                <dd>{formatDate(order.processedAt)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Status</dt>
+                <dd className="capitalize">{humanStatus(order.financialStatus)}</dd>
+              </div>
+              {order.fulfillmentStatus && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Fulfillment</dt>
+                  <dd className="capitalize">{humanStatus(order.fulfillmentStatus)}</dd>
+                </div>
+              )}
+              {order.subtotal && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Subtotal</dt>
+                  <dd>{formatMoney(order.subtotal)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Shipping</dt>
+                <dd>{formatMoney(order.totalShipping)}</dd>
+              </div>
+              {order.totalTax && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Tax</dt>
+                  <dd>{formatMoney(order.totalTax)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-border pt-3 font-bold">
+                <dt>Total</dt>
+                <dd>{formatMoney(order.totalPrice)}</dd>
+              </div>
+            </dl>
+          </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="glass-panel p-6 golden-glow">
-              <h2 className="text-lg tracking-widest mb-4">ITEMS ORDERED</h2>
-              <div className="space-y-4">
-                {order.lineItems.map((item) => (
-                  <div key={item.id} className="flex gap-4 pb-4 border-b border-border/30 last:border-0">
-                    {item.image && (
-                      <img
-                        src={item.image.url}
-                        alt={item.image.altText ?? item.title}
-                        className="w-16 h-16 object-cover rounded"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <p className="font-medium tracking-wide">{item.title}</p>
-                      {item.variantTitle && (
-                        <p className="text-sm text-muted-foreground">{item.variantTitle}</p>
-                      )}
-                      <p className="text-sm text-muted-foreground">Quantity: {item.quantity}</p>
-                    </div>
-                    {item.totalPrice && <p className="font-medium">{formatMoney(item.totalPrice)}</p>}
-                  </div>
+          {shipping && (
+            <section aria-labelledby="order-shipping" className={panel}>
+              <h2 id="order-shipping" className={panelHeading}>
+                Shipping address
+              </h2>
+              <div className="space-y-1 text-sm text-muted-foreground">
+                {shipping.formatted.map((line, i) => (
+                  <p key={i}>{line}</p>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <div className="glass-panel p-6 golden-glow">
-              <h2 className="text-lg tracking-widest mb-4">ORDER SUMMARY</h2>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Date</span>
-                  <span>{formatDate(order.processedAt)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Status</span>
-                  <span className="capitalize">{humanStatus(order.financialStatus)}</span>
-                </div>
-                {order.fulfillmentStatus && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Fulfillment</span>
-                    <span className="capitalize">{humanStatus(order.fulfillmentStatus)}</span>
-                  </div>
-                )}
-                {order.subtotal && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span>{formatMoney(order.subtotal)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span>{formatMoney(order.totalShipping)}</span>
-                </div>
-                {order.totalTax && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tax</span>
-                    <span>{formatMoney(order.totalTax)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between pt-3 border-t border-border/30">
-                  <span className="font-medium">Total</span>
-                  <span className="font-medium">{formatMoney(order.totalPrice)}</span>
-                </div>
-              </div>
-            </div>
-
-            {shipping && (
-              <div className="glass-panel p-6 golden-glow">
-                <h2 className="text-lg tracking-widest mb-4">SHIPPING ADDRESS</h2>
-                <div className="text-sm text-muted-foreground space-y-1">
-                  {shipping.formatted.map((line, i) => (
-                    <p key={i}>{line}</p>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+            </section>
+          )}
         </div>
       </div>
-    </div>
+    </PageShell>
   )
 }

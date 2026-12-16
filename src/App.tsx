@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useEffect, lazy, Suspense } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { Header } from '@/components/Header'
@@ -13,7 +13,6 @@ import { WelcomePopup } from '@/components/WelcomePopup'
 import { CustomerSessionProvider } from '@/lib/customer'
 import { SignInDialogProvider } from '@/context/SignInDialogContext'
 import { CartProvider } from '@/context/CartContext'
-import { MOCKUPS_ENABLED, MOCKUP_VERSIONS, mockupVersionOf } from '@/mockups/routing'
 
 // Route-level code splitting — each page loads on demand
 const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })))
@@ -30,33 +29,22 @@ const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m
 const HealthPage = import.meta.env.DEV
   ? lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))
   : null
-// Design mockups on /v1–/v3: only bundled into dev builds and the `dev` deploy (VITE_MOCKUPS=true).
-const MockupRoutes = MOCKUPS_ENABLED
-  ? lazy(() => import('@/mockups/MockupRoutes').then((m) => ({ default: m.MockupRoutes })))
-  : null
-const MockupFooter = MOCKUPS_ENABLED
-  ? lazy(() => import('@/mockups/MockupFooter').then((m) => ({ default: m.MockupFooter })))
-  : null
 const AccountPage = lazy(() => import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })))
 const AccountDetailsPage = lazy(() => import('@/pages/AccountDetailsPage').then((m) => ({ default: m.AccountDetailsPage })))
 const AddressesPage = lazy(() => import('@/pages/AddressesPage').then((m) => ({ default: m.AddressesPage })))
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((m) => ({ default: m.OrdersPage })))
 const OrderDetailPage = lazy(() => import('@/pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })))
 
+/** Shown while a page's code loads: blank space the height of a page, so the footer doesn't jump up. */
 function RouteLoader() {
-  return (
-    <div className="min-h-screen pt-8 pb-16 flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div
-          className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-          style={{ borderColor: 'oklch(0.60 0.11 78)', borderTopColor: 'transparent' }}
-        />
-        <span className="text-xs tracking-[0.3em] uppercase text-muted-foreground">
-          Loading...
-        </span>
-      </div>
-    </div>
-  )
+  return <div className="min-h-[70vh]" aria-busy="true" aria-label="Loading" />
+}
+
+/** The design mockups once lived at /v1–/v3 (Dec 2026); v1 is now the real design, so old links open the live page. */
+function OldMockupLink() {
+  const { pathname, search } = useLocation()
+  const live = pathname.replace(/^\/v[123]/, '') || '/'
+  return <Navigate to={`${live}${search}`} replace />
 }
 
 function AnimatedRoutes() {
@@ -90,8 +78,9 @@ function AnimatedRoutes() {
             <Route path="/policies/privacy" element={<PolicyPage kind="privacy" />} />
             <Route path="/policies/terms" element={<PolicyPage kind="terms" />} />
             {HealthPage && <Route path="/_health" element={<HealthPage />} />}
-            {MockupRoutes &&
-              MOCKUP_VERSIONS.map((v) => <Route key={v} path={`/${v}/*`} element={<MockupRoutes />} />)}
+            {['v1', 'v2', 'v3'].map((v) => (
+              <Route key={v} path={`/${v}/*`} element={<OldMockupLink />} />
+            ))}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
@@ -101,9 +90,6 @@ function AnimatedRoutes() {
 }
 
 function AppContent() {
-  const { pathname } = useLocation()
-  const inMockup = MockupFooter !== null && mockupVersionOf(pathname) !== null
-
   return (
     <>
       <div className="relative" style={{ zIndex: 2 }}>
@@ -112,13 +98,7 @@ function AppContent() {
         <main>
           <AnimatedRoutes />
         </main>
-        {inMockup && MockupFooter ? (
-          <Suspense fallback={null}>
-            <MockupFooter />
-          </Suspense>
-        ) : (
-          <Footer />
-        )}
+        <Footer />
       </div>
       <CartFlyout />
       <WelcomePopup />

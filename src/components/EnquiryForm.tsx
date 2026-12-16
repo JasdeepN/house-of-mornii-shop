@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { getEnquiryConfig } from '@/lib/siteConfig'
 import { cn } from '@/lib/utils'
+import { fieldInputClass, fieldLabelClass } from '@/components/layout/styles'
 
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 /** The normal widget is a fixed 300px wide; narrower spaces get the 150px compact one. */
@@ -82,7 +83,7 @@ function validateEnquiry(values: Record<Field, string>): Errors {
   return errors
 }
 
-const inputClass = 'h-11 bg-card text-foreground'
+const inputClass = fieldInputClass
 
 export function EnquiryForm({ kind, product, className }: EnquiryFormProps) {
   const config = getEnquiryConfig()
@@ -239,7 +240,7 @@ export function EnquiryForm({ kind, product, className }: EnquiryFormProps) {
     'aria-describedby': errors[field] ? `${baseId}-${field}-error` : undefined,
   })
 
-  const labelClass = 'text-xs tracking-[0.15em] uppercase text-foreground min-h-6'
+  const labelClass = fieldLabelClass
   const errorText = (field: Field) =>
     errors[field] ? (
       <p id={`${baseId}-${field}-error`} className="text-sm text-destructive [overflow-wrap:anywhere]">

@@ -1,6 +1,5 @@
 import { useMemo, useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { PageBreadcrumb } from '@/components/PageBreadcrumb'
 import { ProductListingLayout } from '@/components/ProductListingLayout'
 import {
   useProductListing,
@@ -48,7 +47,7 @@ export function ShopPage() {
   return (
     <ProductListingLayout
       title="Shop"
-      breadcrumb={<PageBreadcrumb items={[{ label: 'HOME', to: '/' }, { label: 'SHOP' }]} />}
+      breadcrumb={[{ label: 'Shop' }]}
       products={listing.products}
       isLoading={listing.isLoading}
       error={errorDisplay ? errorDisplay.message : undefined}

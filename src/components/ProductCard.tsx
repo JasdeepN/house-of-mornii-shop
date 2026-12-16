@@ -12,8 +12,6 @@ import { QuickAddDialog } from '@/components/QuickAddDialog'
 interface ProductCardProps {
   product: ProductSummary
   index?: number
-  /** Path before `/products/<handle>` in the card's link; '' (the default) for the live pages. */
-  linkBase?: string
 }
 
 const sized = (url: string) => `${url}${url.includes('?') ? '&' : '?'}width=600`
@@ -34,12 +32,11 @@ const areProductCardPropsEqual = (prevProps: ProductCardProps, nextProps: Produc
     prevProps.product.featuredImage?.url === nextProps.product.featuredImage?.url &&
     prevProps.product.images[1]?.url === nextProps.product.images[1]?.url &&
     prevProps.product.quickAdd.kind === nextProps.product.quickAdd.kind &&
-    prevProps.index === nextProps.index &&
-    prevProps.linkBase === nextProps.linkBase
+    prevProps.index === nextProps.index
   )
 }
 
-export const ProductCard = memo(function ProductCard({ product, index = 0, linkBase = '' }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, index = 0 }: ProductCardProps) {
   const { addToCart, openCart } = useCart()
   const location = useLocation()
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -126,7 +123,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0, linkB
           </p>
           <h3 className="font-heading text-[18px] leading-tight font-normal line-clamp-2 min-[761px]:text-[21px]">
             <Link
-              to={`${linkBase}/products/${product.handle}`}
+              to={`/products/${product.handle}`}
               state={{ from: location.pathname + location.search }}
               data-testid="product-card"
               className="inline-block min-h-11 min-w-11 py-2.5 -my-2.5 no-underline after:absolute after:inset-0 after:rounded-[18px] after:content-[''] min-[761px]:after:rounded-[22px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

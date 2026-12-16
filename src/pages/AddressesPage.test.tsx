@@ -94,7 +94,7 @@ describe('AddressesPage', () => {
     renderPage()
     expect(screen.getByText('1 Main St')).toBeInTheDocument()
     expect(screen.getByText('2 Main St')).toBeInTheDocument()
-    expect(screen.getAllByText('DEFAULT')).toHaveLength(1)
+    expect(screen.getAllByText('Default')).toHaveLength(1)
   })
 
   it('orders countries with Canada and United States first', () => {

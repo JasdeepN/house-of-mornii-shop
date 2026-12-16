@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { Trash, Plus, Minus, ShoppingBag } from '@phosphor-icons/react'
 import { useCart } from '@/context/CartContext'
 import { formatMoney, flattenEdges } from '@/lib/shopify'
@@ -9,7 +8,9 @@ import { useSEO } from '@/hooks/useSEO'
 import { trackBeginCheckout } from '@/lib/analytics'
 import { checkoutLink, isValidCheckoutUrl } from '@/lib/cart'
 import { useCustomerSession } from '@/lib/customer'
-import { luxuryEase } from '@/lib/animations'
+import { PageShell } from '@/components/layout/PageShell'
+import { primaryButtonClass, textLinkClass } from '@/components/layout/styles'
+import { cn } from '@/lib/utils'
 
 function CartLineItem({ line }: { line: ShopifyCartLine }) {
   const { updateLineItem, removeLineItem, isLoading } = useCart()
@@ -17,16 +18,14 @@ function CartLineItem({ line }: { line: ShopifyCartLine }) {
   const image = variant.image
 
   return (
-    <div
-      className="flex gap-4 py-6 border-b"
-    >
+    <li className="flex gap-4 border-b border-border py-6">
       {/* Image */}
-      <div className="w-20 h-20 flex-shrink-0 rounded-sm overflow-hidden">
+      <div className="size-24 shrink-0 overflow-hidden bg-muted">
         {image ? (
           <img
             src={`${image.url}&width=160`}
             alt={image.altText || variant.title}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-contain p-[6%]"
           />
         ) : (
           <div
@@ -42,12 +41,12 @@ function CartLineItem({ line }: { line: ShopifyCartLine }) {
         <div>
           <Link
             to={`/products/${variant.product.handle}`}
-            className="text-sm tracking-widest hover:text-accent transition-colors line-clamp-1 max-[768px]:py-3.5"
+            className="font-heading text-xl leading-tight no-underline line-clamp-2 hover:underline max-[768px]:py-2"
           >
             {variant.product.title}
           </Link>
           {variant.title !== 'Default Title' && (
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {variant.title}
             </p>
           )}
@@ -63,18 +62,18 @@ function CartLineItem({ line }: { line: ShopifyCartLine }) {
                   : removeLineItem(line.id)
               }
               disabled={isLoading}
-              className="size-7 max-[768px]:size-11 flex items-center justify-center rounded-sm border border-foreground/20 hover:border-accent transition-colors disabled:opacity-40"
+              className="flex size-11 items-center justify-center rounded-md border border-border bg-card hover:border-primary disabled:opacity-40"
               aria-label={`Decrease quantity for ${line.merchandise.product.title}`}
             >
               <Minus size={12} weight="bold" />
             </button>
-            <span className="text-sm tracking-widest w-6 text-center">
+            <span className="w-6 text-center">
               {line.quantity}
             </span>
             <button
               onClick={() => updateLineItem(line.id, line.quantity + 1)}
               disabled={isLoading}
-              className="size-7 max-[768px]:size-11 flex items-center justify-center rounded-sm border border-foreground/20 hover:border-accent transition-colors disabled:opacity-40"
+              className="flex size-11 items-center justify-center rounded-md border border-border bg-card hover:border-primary disabled:opacity-40"
               aria-label={`Increase quantity for ${line.merchandise.product.title}`}
             >
               <Plus size={12} weight="bold" />
@@ -83,15 +82,13 @@ function CartLineItem({ line }: { line: ShopifyCartLine }) {
 
           {/* Price + Remove */}
           <div className="flex items-center gap-3">
-            <span
-              className="text-sm tracking-wider text-foreground"
-            >
+            <span className="font-bold text-foreground">
               {formatMoney(line.cost.totalAmount)}
             </span>
             <button
               onClick={() => removeLineItem(line.id)}
               disabled={isLoading}
-              className="flex size-7 max-[768px]:size-11 items-center justify-center text-muted-foreground hover:text-destructive transition-colors disabled:opacity-40"
+              className="flex size-11 items-center justify-center text-muted-foreground transition-colors hover:text-destructive disabled:opacity-40"
               aria-label={`Remove ${line.merchandise.product.title} from bag`}
             >
               <Trash size={16} weight="bold" />
@@ -99,7 +96,7 @@ function CartLineItem({ line }: { line: ShopifyCartLine }) {
           </div>
         </div>
       </div>
-    </div>
+    </li>
   )
 }
 
@@ -112,109 +109,65 @@ export function CartPage() {
 
   if (!cart || lines.length === 0) {
     return (
-      <div className="min-h-screen pt-8 pb-16">
-        <div className="container mx-auto px-6 lg:px-20 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: luxuryEase }}
-            className="flex flex-col items-center gap-6"
-          >
-            <ShoppingBag size={48} weight="thin" className="text-muted-foreground" />
-            <h1 className="text-4xl lg:text-5xl tracking-[0.15em]">Your Bag</h1>
-            <p className="text-muted-foreground text-lg">
-              Your bag is empty.
-            </p>
-            <Link
-              to="/collections"
-              className="inline-flex min-h-11 items-center text-accent hover:underline tracking-widest text-sm mt-4"
-            >
-              BROWSE COLLECTIONS &rarr;
-            </Link>
-          </motion.div>
-        </div>
-      </div>
+      <PageShell title="Your Bag" breadcrumb={[{ label: 'Your Bag' }]} lead="Your bag is empty." width="narrow">
+        <Link to="/collections" className={primaryButtonClass}>
+          Browse the collections
+        </Link>
+      </PageShell>
     )
   }
 
+  const checkoutClass = cn(primaryButtonClass, 'w-full')
+
   return (
-    <div className="min-h-screen pt-8 pb-16">
-      <div className="container mx-auto px-6 lg:px-20">
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: luxuryEase }}
-          className="text-4xl lg:text-5xl tracking-[0.15em] mb-8 text-center"
-        >
+    <PageShell
+      title={
+        <>
           Your Bag
-          <span className="text-base text-muted-foreground ml-3">
+          <span className="ml-3 font-body text-base text-muted-foreground">
             ({itemCount} {itemCount === 1 ? 'item' : 'items'})
           </span>
-        </motion.h1>
+        </>
+      }
+      breadcrumb={[{ label: 'Your Bag' }]}
+    >
+      <div className="grid items-start gap-10 lg:grid-cols-[1fr_400px] lg:gap-16">
+        <ul aria-label="Pieces in your bag" className="border-t border-border">
+          {lines.map((line) => (
+            <CartLineItem key={line.id} line={line} />
+          ))}
+        </ul>
 
-        <div className="max-w-2xl mx-auto">
-          {/* Line Items */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.1, ease: luxuryEase }}
-          >
-            {lines.map((line) => (
-              <CartLineItem key={line.id} line={line} />
-            ))}
-          </motion.div>
+        <section aria-label="Order summary" className="border border-border bg-card p-6 lg:sticky lg:top-28">
+          <div className="flex items-center justify-between text-lg">
+            <span>Subtotal</span>
+            <span className="font-bold text-foreground">{formatMoney(cart.cost.subtotalAmount)}</span>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">Taxes and shipping calculated at checkout.</p>
 
-          {/* Summary */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.2, ease: luxuryEase }}
-            className="mt-8 space-y-4"
-          >
-            <div className="flex items-center justify-between text-lg">
-              <span className="tracking-widest">SUBTOTAL</span>
-              <span className="text-foreground">
-                {formatMoney(cart.cost.subtotalAmount)}
-              </span>
-            </div>
+          <TrustBadges variant="full" className="my-6" />
 
-            <p className="text-xs text-muted-foreground">
-              Taxes and shipping calculated at checkout.
-            </p>
-
-            <TrustBadges variant="full" className="my-2" />
-
-            {isValidCheckoutUrl(cart.checkoutUrl) ? (
-              <a
-                href={checkoutLink(cart.checkoutUrl, signedIn)}
-                onClick={() => trackBeginCheckout(cart.cost.totalAmount.amount, cart.cost.totalAmount.currencyCode)}
-                className={`block w-full text-center py-4 rounded-sm tracking-[0.2em] text-sm font-semibold transition-all duration-300 ${
-                  isLoading
-                    ? 'opacity-50 pointer-events-none'
-                    : 'hover:opacity-90'
-                } bg-primary text-primary-foreground hover:bg-primary-hover`}
-              >
-                PROCEED TO CHECKOUT
-              </a>
-            ) : (
-              <div
-                className="block w-full text-center py-4 rounded-sm tracking-[0.2em] text-sm font-semibold opacity-50 pointer-events-none bg-primary text-primary-foreground hover:bg-primary-hover"
-              >
-                PROCEED TO CHECKOUT
-              </div>
-            )}
-
-            <PaymentIcons className="mt-3" />
-
-            <Link
-              to="/collections"
-              className="flex min-h-11 items-center justify-center text-sm tracking-widest text-muted-foreground hover:text-accent transition-colors mt-4"
+          {isValidCheckoutUrl(cart.checkoutUrl) ? (
+            <a
+              href={checkoutLink(cart.checkoutUrl, signedIn)}
+              onClick={() => trackBeginCheckout(cart.cost.totalAmount.amount, cart.cost.totalAmount.currencyCode)}
+              className={cn(checkoutClass, isLoading && 'pointer-events-none opacity-50')}
             >
-              &larr; CONTINUE SHOPPING
-            </Link>
-          </motion.div>
-        </div>
+              Proceed to checkout
+            </a>
+          ) : (
+            <div aria-disabled="true" className={cn(checkoutClass, 'pointer-events-none opacity-50')}>
+              Proceed to checkout
+            </div>
+          )}
+
+          <PaymentIcons className="mt-4" />
+
+          <Link to="/collections" className={cn(textLinkClass, 'mt-4 w-full justify-center')}>
+            Continue shopping
+          </Link>
+        </section>
       </div>
-    </div>
+    </PageShell>
   )
 }

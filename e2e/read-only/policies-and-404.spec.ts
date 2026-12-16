@@ -5,10 +5,10 @@ import { expect, test } from '@playwright/test'
 test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }))
 
 const POLICIES = [
-  { link: 'REFUND POLICY', path: '/policies/refund' },
-  { link: 'SHIPPING POLICY', path: '/policies/shipping' },
-  { link: 'PRIVACY POLICY', path: '/policies/privacy' },
-  { link: 'TERMS OF SERVICE', path: '/policies/terms' },
+  { link: 'Refunds and returns', path: '/policies/refund' },
+  { link: 'Shipping', path: '/policies/shipping' },
+  { link: 'Privacy', path: '/policies/privacy' },
+  { link: 'Terms of service', path: '/policies/terms' },
 ]
 
 test.describe('Footer policy links', () => {
@@ -31,11 +31,11 @@ test.describe('404 page', () => {
     await page.goto('/no-such-page-v1-check', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible({ timeout: 20_000 })
 
-    await page.getByRole('main').getByRole('link', { name: 'SHOP' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Shop', exact: true }).click()
     await expect(page).toHaveURL(/\/shop$/)
 
     await page.goto('/no-such-page-v1-check', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('main').getByRole('link', { name: 'HOME' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL(/\/$/)
   })
 })

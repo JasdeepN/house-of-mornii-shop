@@ -51,7 +51,7 @@ test('Product page: Ask about this piece opens the form and validates an empty s
 
 test('Contact: /contact#styling opens the styling form and validates an empty submit', async ({ page }) => {
   await page.goto('/contact#styling')
-  await expect(page.getByRole('button', { name: 'BOOK YOUR APPOINTMENT' })).toHaveAttribute('aria-expanded', 'true', {
+  await expect(page.getByRole('button', { name: 'Book your appointment' })).toHaveAttribute('aria-expanded', 'true', {
     timeout: 20_000,
   })
   await expect(page.getByText("Tell us what you're looking for and when suits you.")).toBeVisible()
@@ -60,7 +60,7 @@ test('Contact: /contact#styling opens the styling form and validates an empty su
 
 test('Contact: the Book your appointment button reveals the form', async ({ page }) => {
   await page.goto('/contact')
-  const button = page.getByRole('button', { name: 'BOOK YOUR APPOINTMENT' })
+  const button = page.getByRole('button', { name: 'Book your appointment' })
   await expect(button).toHaveAttribute('aria-expanded', 'false', { timeout: 20_000 })
   await button.click()
   await expect(button).toHaveAttribute('aria-expanded', 'true')

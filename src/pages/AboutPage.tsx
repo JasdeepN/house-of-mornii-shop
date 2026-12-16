@@ -1,32 +1,22 @@
-import { motion } from 'framer-motion'
-import { OrnamentalDivider } from '@/components/OrnamentalBorder'
-import { PageBreadcrumb } from '@/components/PageBreadcrumb'
-import {
-  BaroqueCard,
-  BaroqueCardHeader,
-  BaroqueCardTitle,
-  BaroqueCardContent,
-  BaroqueCardFooter,
-} from '@/components/BaroqueCard'
-import {
-  fadeSlideUp,
-  staggerContainer,
-  luxuryEase,
-  viewportOnce,
-} from '@/lib/animations'
+import { Link } from 'react-router-dom'
 import { useSEO } from '@/hooks/useSEO'
+import { PageShell, SectionHeading } from '@/components/layout/PageShell'
+import { primaryButtonClass, secondaryButtonClass } from '@/components/layout/styles'
 
-const titleWords = ['About', 'House', 'of', 'Mornii']
-
-const wordVariants = {
-  hidden: { opacity: 0, y: 40, filter: 'blur(8px)' },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { delay: 0.15 + i * 0.15, duration: 0.9, ease: luxuryEase },
-  }),
-}
+const VALUES = [
+  {
+    title: 'Our heritage',
+    text: 'Our costume jewellery draws from the richness of cultural heritage, reimagined with contemporary sophistication to create statement pieces that transcend trends.',
+  },
+  {
+    title: 'Our philosophy',
+    text: "Every piece is thoughtfully designed to celebrate life's moments: the confidence of everyday elegance, the radiance of festive celebrations, the grandeur of a bridal look.",
+  },
+  {
+    title: 'Our promise',
+    text: 'Each creation becomes a cherished part of your personal story, chosen to make you feel regal, radiant and unmistakably modern.',
+  },
+]
 
 export function AboutPage() {
   useSEO({
@@ -35,122 +25,37 @@ export function AboutPage() {
   })
 
   return (
-    <div className="min-h-screen pt-8 pb-16">
-        <div className="container mx-auto px-6 lg:px-20">
-          <PageBreadcrumb
-            items={[{ label: 'HOME', to: '/' }, { label: 'ABOUT' }]}
-            className="mb-10"
-          />
+    <PageShell
+      title="About House of Mornii"
+      breadcrumb={[{ label: 'About' }]}
+      eyebrow="Regal · Radiant · Modern"
+      lead="Where heritage-inspired opulence meets modern styling."
+    >
+      <section aria-labelledby="about-values">
+        <h2 id="about-values" className="sr-only">
+          What we stand for
+        </h2>
+        <ul className="grid border-y border-border md:grid-cols-3">
+          {VALUES.map((value, i) => (
+            <li key={value.title} className={i > 0 ? 'border-t border-border py-8 md:border-t-0 md:border-l md:px-8' : 'py-8 md:pr-8'}>
+              <h3 className="font-heading text-2xl text-primary">{value.title}</h3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">{value.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-          {/* Hero title — word-split blur reveal */}
-          <div className="text-center mb-6">
-            <h1 className="text-4xl lg:text-5xl xl:text-6xl tracking-[0.15em] flex flex-wrap items-center justify-center gap-x-4">
-              {titleWords.map((word, i) => (
-                <motion.span
-                  key={word}
-                  custom={i}
-                  variants={wordVariants}
-                  initial="hidden"
-                  animate="visible"
-                  className={word === 'Mornii' ? 'font-script text-5xl lg:text-6xl xl:text-7xl text-primary' : ''}
-                >
-                  {word}
-                </motion.span>
-              ))}
-            </h1>
-          </div>
-
-          {/* Divider */}
-          <motion.div
-            initial={{ opacity: 0, scaleX: 0 }}
-            animate={{ opacity: 1, scaleX: 1 }}
-            transition={{ delay: 0.4, duration: 0.4, ease: luxuryEase }}
-          >
-            <OrnamentalDivider className="mb-12" />
-          </motion.div>
-
-          {/* Subtitle */}
-          <motion.p
-            variants={fadeSlideUp}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: 0.2, duration: 0.3, ease: luxuryEase }}
-            className="text-center text-lg lg:text-xl leading-relaxed text-muted-foreground max-w-2xl mx-auto mb-16"
-          >
-            Where heritage-inspired opulence meets modern styling.
-          </motion.p>
-
-          {/* 3 content cards */}
-          <motion.div
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto"
-          >
-            {/* Heritage */}
-            <motion.div variants={fadeSlideUp}>
-              <BaroqueCard animate={false}>
-                <BaroqueCardHeader>
-                  <BaroqueCardTitle className="text-xl">Our Heritage</BaroqueCardTitle>
-                </BaroqueCardHeader>
-                <BaroqueCardContent>
-                  <p className="text-base leading-relaxed text-muted-foreground">
-                    Our costume jewellery draws from the richness of cultural heritage,
-                    reimagined with contemporary sophistication to create statement
-                    pieces that transcend trends.
-                  </p>
-                </BaroqueCardContent>
-              </BaroqueCard>
-            </motion.div>
-
-            {/* Philosophy */}
-            <motion.div variants={fadeSlideUp}>
-              <BaroqueCard animate={false}>
-                <BaroqueCardHeader>
-                  <BaroqueCardTitle className="text-xl">Our Philosophy</BaroqueCardTitle>
-                </BaroqueCardHeader>
-                <BaroqueCardContent>
-                  <p className="text-base leading-relaxed text-muted-foreground">
-                    Every piece is thoughtfully designed to celebrate life's moments—whether
-                    it's the confidence of everyday elegance, the radiance of festive
-                    celebrations, or the grandeur of bridal magnificence.
-                  </p>
-                </BaroqueCardContent>
-              </BaroqueCard>
-            </motion.div>
-
-            {/* Promise */}
-            <motion.div variants={fadeSlideUp}>
-              <BaroqueCard animate={false}>
-                <BaroqueCardHeader>
-                  <BaroqueCardTitle className="text-xl">Our Promise</BaroqueCardTitle>
-                </BaroqueCardHeader>
-                <BaroqueCardContent>
-                  <p className="text-base leading-relaxed text-muted-foreground">
-                    Each creation becomes a cherished part of your personal story—crafted
-                    to make you feel regal, radiant, and unmistakably modern.
-                  </p>
-                </BaroqueCardContent>
-              </BaroqueCard>
-            </motion.div>
-          </motion.div>
-
-          {/* Tagline */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={viewportOnce}
-            transition={{ delay: 0.3, duration: 1, ease: luxuryEase }}
-            className="text-center mt-16"
-          >
-            <p
-              className="text-lg tracking-[0.25em] font-semibold text-foreground"
-            >
-              REGAL · RADIANT · MODERN
-            </p>
-          </motion.div>
+      <section aria-labelledby="about-next" className="mt-16 max-w-3xl">
+        <SectionHeading id="about-next" title="Find your piece" lead="Browse the named collections, or send us your outfit and we'll suggest what completes it." />
+        <div className="flex flex-wrap gap-3">
+          <Link to="/collections" className={primaryButtonClass}>
+            Explore collections
+          </Link>
+          <Link to="/contact#styling" className={secondaryButtonClass}>
+            Ask for styling help
+          </Link>
         </div>
-      </div>
+      </section>
+    </PageShell>
   )
 }

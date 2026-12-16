@@ -1,34 +1,32 @@
-import { useMemo, useState } from 'react'
-import { Link, useParams, useLocation } from 'react-router-dom'
-import { Minus, Plus, ArrowsOut } from '@phosphor-icons/react'
+/**
+ * The product page pieces from the chosen v1 "Cream window" design (Dec 16).
+ * Words the store has no data for yet (stock counts, set contents, measurements, styling notes)
+ * carry a Sample tag, so it is clear what is real and what is for show.
+ */
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Minus, Plus } from '@phosphor-icons/react'
 import {
-  useProduct,
   useRelatedProducts,
   useProductListing,
   formatMoney,
   formatDisplayPrice,
-  defaultVariant,
   variantWithOption,
-  productPhotos,
   type Product,
   type Variant,
-  type ShopifyImage,
 } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { trackAddToCart } from '@/lib/analytics'
 import { sanitizeRichText } from '@/lib/sanitize-html'
 import { getEnquiryConfig } from '@/lib/siteConfig'
-import { useSEO } from '@/hooks/useSEO'
-import { ProductGallery } from '@/components/ProductGallery'
 import { SwatchDot } from '@/components/SwatchDot'
 import { EnquiryForm } from '@/components/EnquiryForm'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Eyebrow, SampleTag } from '@/components/layout/PageShell'
+import { OutfitColourSwatches } from '@/components/home/sections'
 import { cn } from '@/lib/utils'
-import type { ProductLayout } from './versions'
-import { Eyebrow, OutfitColourSwatches, SampleTag } from './sections'
 
-function OptionPicker({
+export function OptionPicker({
   product,
   variant,
   onChange,
@@ -65,13 +63,15 @@ function OptionPicker({
                   <button
                     key={value}
                     type="button"
-                    aria-label={available ? value : `${value}, sold out`}
+                    aria-label={value}
+                    title={available ? value : `${value}, sold out`}
                     aria-pressed={selected}
+                    disabled={!available}
                     onClick={() => candidate && onChange(candidate)}
                     className={cn(
                       'grid size-11 place-items-center rounded-full border',
                       selected ? 'border-primary' : 'border-transparent',
-                      !available && 'opacity-40',
+                      !available && 'cursor-not-allowed opacity-40',
                     )}
                   >
                     <SwatchDot swatch={option.swatches![value]} className="size-[30px]" />
@@ -81,11 +81,12 @@ function OptionPicker({
                     key={value}
                     type="button"
                     aria-pressed={selected}
+                    disabled={!available}
                     onClick={() => candidate && onChange(candidate)}
                     className={cn(
                       'inline-flex min-h-11 items-center gap-2 rounded-full border px-[18px] text-sm',
                       selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:border-primary',
-                      !available && 'line-through opacity-50',
+                      !available && 'cursor-not-allowed line-through opacity-50',
                     )}
                   >
                     {option.swatches?.[value] && <SwatchDot swatch={option.swatches[value]} />}
@@ -101,13 +102,13 @@ function OptionPicker({
   )
 }
 
-function AddToBag({ product, variant }: { product: Product; variant: Variant | null }) {
+/** Adds the chosen Variant to the Bag, records it for analytics and opens the Bag. */
+function useAddVariant(product: Product, variant: Variant | null) {
   const { addToCart, openCart } = useCart()
-  const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
   const available = variant?.availableForSale ?? false
 
-  const add = async () => {
+  const add = async (quantity: number) => {
     if (!variant || !available) return
     setAdding(true)
     try {
@@ -125,6 +126,13 @@ function AddToBag({ product, variant }: { product: Product; variant: Variant | n
       setAdding(false)
     }
   }
+  return { add, adding, available }
+}
+
+export function AddToBag({ product, variant }: { product: Product; variant: Variant | null }) {
+  const [quantity, setQuantity] = useState(1)
+  const { add: addVariant, adding, available } = useAddVariant(product, variant)
+  const add = () => addVariant(quantity)
 
   return (
     <div className="flex gap-3">
@@ -152,6 +160,7 @@ function AddToBag({ product, variant }: { product: Product; variant: Variant | n
       </div>
       <button
         type="button"
+        data-testid="add-to-cart"
         disabled={!available || adding}
         onClick={add}
         className="min-h-12 flex-1 rounded-md bg-primary text-base text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border disabled:text-muted-foreground"
@@ -162,7 +171,38 @@ function AddToBag({ product, variant }: { product: Product; variant: Variant | n
   )
 }
 
-function Price({ product, variant, className }: { product: Product; variant: Variant | null; className?: string }) {
+/** The bar along the bottom of a phone once the main Add to bag has scrolled away. */
+export function StickyAddBar({ product, variant, visible }: { product: Product; variant: Variant | null; visible: boolean }) {
+  const { add, adding, available } = useAddVariant(product, variant)
+  if (!variant) return null
+  return (
+    <div
+      aria-hidden={!visible}
+      inert={!visible}
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 backdrop-blur-md transition-transform duration-300 motion-reduce:transition-none lg:hidden',
+        visible ? 'translate-y-0' : 'translate-y-full',
+      )}
+    >
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-6 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-heading text-lg leading-tight">{product.title}</p>
+          <p className="text-sm font-bold">{formatMoney(variant.price)}</p>
+        </div>
+        <button
+          type="button"
+          disabled={!available || adding}
+          onClick={() => add(1)}
+          className="min-h-11 shrink-0 rounded-md bg-primary px-5 text-[15px] text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border disabled:text-muted-foreground"
+        >
+          {!available ? 'Sold out' : adding ? 'Adding…' : 'Add to bag'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Price({ product, variant, className }: { product: Product; variant: Variant | null; className?: string }) {
   return (
     <p className={cn('text-[22px] font-bold', className)}>
       {variant ? formatMoney(variant.price) : formatDisplayPrice(product.price)}
@@ -173,7 +213,7 @@ function Price({ product, variant, className }: { product: Product; variant: Var
   )
 }
 
-function Details({ product }: { product: Product }) {
+export function Details({ product }: { product: Product }) {
   // Set includes, Measurements, Styling and Care (#31) need Product metafields that the store doesn't have yet,
   // so their words are the stakeholder's sample text from the Bagh Choker Set and carry a Sample tag.
   return (
@@ -233,32 +273,45 @@ function Details({ product }: { product: Product }) {
 
 const MOMENT_TAGS = ['Reception', 'Sangeet', 'Deep green outfits', 'Maroon', 'Cream and gold']
 
-/** The collection line above the title, and the occasion and outfit tags below the price. Both are sample words. */
-function CollectionLine({ centered = false }: { centered?: boolean }) {
+/** The Product's Collection above its title, or the sample line from the design when it has none. */
+export function CollectionLine({ collection }: { collection: { handle: string; title: string } | null }) {
+  if (collection) {
+    return (
+      <Eyebrow>
+        <Link to={`/collections/${collection.handle}`} className="no-underline hover:underline">
+          {collection.title} collection
+        </Link>
+      </Eyebrow>
+    )
+  }
   return (
-    <Eyebrow className={cn('flex flex-wrap items-center gap-x-2 gap-y-1', centered && 'justify-center')}>
+    <Eyebrow className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span>Rang collection · Reception and sangeet</span>
       <SampleTag />
     </Eyebrow>
   )
 }
 
-function MomentTags({ centered = false }: { centered?: boolean }) {
+/** The occasions and outfit colours a piece is made for. Sample words until the store has a field for them. */
+export function MomentTags() {
   return (
-    <ul aria-label="Made for" className={cn('flex flex-wrap gap-2', centered && 'justify-center')}>
-      {MOMENT_TAGS.map((tag) => (
-        <li key={tag} className="rounded-full border border-border bg-card px-3.5 py-1 text-sm">
-          {tag}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center gap-2">
+      <ul aria-label="Made for" className="contents">
+        {MOMENT_TAGS.map((tag) => (
+          <li key={tag} className="rounded-full border border-border bg-card px-3.5 py-1 text-sm">
+            {tag}
+          </li>
+        ))}
+      </ul>
+      <SampleTag />
+    </div>
   )
 }
 
 /** Real availability, plus the stakeholder's "Only 2 available" as a sample: the store doesn't share stock counts yet. */
-function StockLine({ available, centered = false }: { available: boolean; centered?: boolean }) {
+export function StockLine({ available }: { available: boolean }) {
   return (
-    <p className={cn('flex flex-wrap items-center gap-2 text-sm', centered && 'justify-center')}>
+    <p className="flex flex-wrap items-center gap-2 text-sm">
       <span aria-hidden="true" className={cn('size-2 rounded-full', available ? 'bg-primary' : 'bg-border')} />
       {available ? (
         <>
@@ -271,7 +324,7 @@ function StockLine({ available, centered = false }: { available: boolean; center
   )
 }
 
-function SuitMyOutfit() {
+export function SuitMyOutfit() {
   return (
     <Link
       to="/contact#styling"
@@ -282,7 +335,7 @@ function SuitMyOutfit() {
   )
 }
 
-function InfoRow() {
+export function InfoRow() {
   const cell = 'flex flex-col gap-1 px-4 py-3 text-sm'
   return (
     <div className="grid grid-cols-1 border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-border">
@@ -313,7 +366,7 @@ function InfoRow() {
  * One considered pairing instead of a row of related pieces. The store has no field for a chosen pairing yet,
  * so it is the first other piece from the same collection, or else from the whole catalog.
  */
-function Pairing({ product, linkBase }: { product: Product; linkBase: string }) {
+export function Pairing({ product }: { product: Product }) {
   const related = useRelatedProducts(product, 1)
   const catalog = useProductListing({ pageSize: 8 })
   const { addToCart, openCart } = useCart()
@@ -324,11 +377,11 @@ function Pairing({ product, linkBase }: { product: Product; linkBase: string }) 
     if (await addToCart(pair.quickAdd.variantId, 1)) openCart()
   }
   return (
-    <section aria-labelledby="mockup-pairing" className="mt-20 border-t border-border pt-14">
+    <section aria-labelledby="product-pairing" className="mt-20 border-t border-border pt-14">
       <div className="grid items-center gap-8 md:grid-cols-[1fr_1.2fr] md:gap-14">
         <div>
           <Eyebrow>Complete the look</Eyebrow>
-          <h2 id="mockup-pairing" className="mt-3 font-heading text-3xl lg:text-4xl">
+          <h2 id="product-pairing" className="mt-3 font-heading text-3xl lg:text-4xl">
             Finish it quietly.
           </h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">One considered pairing, not a wall of unrelated products.</p>
@@ -353,7 +406,7 @@ function Pairing({ product, linkBase }: { product: Product; linkBase: string }) 
                   Add to bag
                 </button>
               )}
-              <Link to={`${linkBase}/products/${pair.handle}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">
+              <Link to={`/products/${pair.handle}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">
                 View the piece
               </Link>
             </div>
@@ -364,7 +417,7 @@ function Pairing({ product, linkBase }: { product: Product; linkBase: string }) 
   )
 }
 
-function Ask({ product, variant, asButton }: { product: Product; variant: Variant | null; asButton: boolean }) {
+export function Ask({ product, variant }: { product: Product; variant: Variant | null }) {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   if (!getEnquiryConfig().enabled) return null
@@ -373,180 +426,25 @@ function Ask({ product, variant, asButton }: { product: Product; variant: Varian
       <button
         type="button"
         aria-expanded={open}
+        aria-controls="ask-panel"
         onClick={() => setOpen((o) => !o)}
-        className={cn(
-          asButton
-            ? 'flex min-h-12 w-full items-center justify-center rounded-md border border-primary text-[15px] text-primary hover:bg-primary hover:text-primary-foreground'
-            : 'min-h-11 text-sm text-primary underline underline-offset-4',
-        )}
+        className="min-h-11 text-sm text-primary underline underline-offset-4"
       >
         Ask about this piece
       </button>
-      {open && (
-        <EnquiryForm
-          kind="product"
-          className="mt-4"
-          product={{
-            title: product.title,
-            url: location.pathname,
-            ...(variant?.title && variant.title !== 'Default Title' ? { variant: variant.title } : {}),
-          }}
-        />
-      )}
-    </div>
-  )
-}
-
-function JewelBoxGallery({ images, title }: { images: ShopifyImage[]; title: string }) {
-  const [enlarged, setEnlarged] = useState<ShopifyImage | null>(null)
-  const [first, ...rest] = images
-  if (!first) return <div className="aspect-square bg-muted" />
-  const tile = (image: ShopifyImage, i: number, wide: boolean) => (
-    <div key={image.url} className={cn('relative aspect-square overflow-hidden rounded-2xl bg-muted', wide && 'col-span-2')}>
-      <img src={image.url} alt={i === 0 ? title : ''} className="h-full w-full object-contain p-[6%]" loading={i === 0 ? 'eager' : 'lazy'} />
-      <button
-        type="button"
-        onClick={() => setEnlarged(image)}
-        aria-label={`Enlarge photo ${i + 1}`}
-        className="absolute right-3 bottom-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm shadow-sm"
-      >
-        <ArrowsOut size={16} aria-hidden="true" />
-        {wide && 'Enlarge'}
-      </button>
-    </div>
-  )
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-4">
-        {tile(first, 0, true)}
-        {rest.slice(0, 2).map((image, i) => tile(image, i + 1, false))}
+      <div id="ask-panel" hidden={!open}>
+        {open && (
+          <EnquiryForm
+            kind="product"
+            className="mt-4"
+            product={{
+              title: product.title,
+              url: location.pathname,
+              ...(variant?.title && variant.title !== 'Default Title' ? { variant: variant.title } : {}),
+            }}
+          />
+        )}
       </div>
-      <Dialog open={enlarged !== null} onOpenChange={(o) => !o && setEnlarged(null)}>
-        <DialogContent className="max-w-[min(92vw,900px)] bg-card">
-          <DialogTitle className="sr-only">{title}</DialogTitle>
-          {enlarged && <img src={enlarged.url} alt={title} className="max-h-[80vh] w-full object-contain" />}
-        </DialogContent>
-      </Dialog>
-    </>
-  )
-}
-
-function Ornament() {
-  return (
-    <svg width="96" height="10" viewBox="0 0 96 10" aria-hidden="true" className="mx-auto mb-4 block text-gold">
-      <path d="M0 5h38M58 5h38" stroke="currentColor" />
-      <path d="M48 1l4 4-4 4-4-4z" fill="none" stroke="currentColor" />
-    </svg>
-  )
-}
-
-export function MockupProduct({ layout, linkBase }: { layout: ProductLayout; linkBase: string }) {
-  const { handle = '' } = useParams()
-  const { data: product, isLoading, error } = useProduct(handle)
-  const [chosen, setChosen] = useState<Variant | null>(null)
-  const variant = useMemo(() => chosen ?? (product ? defaultVariant(product) : null), [chosen, product])
-  useSEO({ title: product?.title, noindex: true })
-
-  if (isLoading) return <div className="min-h-[60vh]" aria-busy="true" />
-  if (error || !product) {
-    return (
-      <div className="mx-auto max-w-lg px-6 py-24 text-center">
-        <h1 className="font-heading text-3xl">This piece could not be found</h1>
-        <Link to={linkBase || '/'} className="mt-6 inline-flex min-h-11 items-center text-primary underline">
-          Back to the home page
-        </Link>
-      </div>
-    )
-  }
-
-  const photos = productPhotos(product)
-  // The jewel box puts the chosen Variant's photo in its large first tile.
-  const chosenPhoto = variant?.image ? photos.find((p) => p.url === variant.image?.url) : undefined
-  const boxPhotos = chosenPhoto ? [chosenPhoto, ...photos.filter((p) => p !== chosenPhoto)] : photos
-  const available = variant?.availableForSale ?? product.availableForSale
-  const crumbs = (
-    <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-      <Link to={linkBase || '/'} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Home</Link>
-      {' / '}
-      <Link to="/shop" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Shop</Link>
-      {' / '}
-      <span aria-current="page" className="[overflow-wrap:anywhere]">{product.title}</span>
-    </nav>
-  )
-
-  if (layout === 'gallery') {
-    return (
-      <div className="mx-auto max-w-[1280px] px-6 pt-6 pb-24 md:px-16">
-        {crumbs}
-        <div className="grid items-start gap-10 lg:grid-cols-[7fr_5fr] lg:gap-16">
-          <div className="min-w-0">
-            <ProductGallery images={photos} title={product.title} activeImageUrl={variant?.image?.url} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-28">
-            <div>
-              <CollectionLine />
-              <h1 className="mt-3 font-heading text-[clamp(2rem,3.5vw,2.625rem)] leading-[1.1] [overflow-wrap:anywhere]">{product.title}</h1>
-              {product.productType && <p className="mt-1 text-muted-foreground">{product.productType}</p>}
-              <Price product={product} variant={variant} className="mt-3" />
-              <div className="mt-2">
-                <StockLine available={available} />
-              </div>
-            </div>
-            {product.description && <p className="line-clamp-3 leading-relaxed">{product.description}</p>}
-            <MomentTags />
-            <OptionPicker product={product} variant={variant} onChange={setChosen} swatches />
-            <AddToBag product={product} variant={variant} />
-            <SuitMyOutfit />
-            <Ask product={product} variant={variant} asButton={false} />
-            <InfoRow />
-            <Details product={product} />
-          </div>
-        </div>
-        <Pairing product={product} linkBase={linkBase} />
-      </div>
-    )
-  }
-  return (
-    <div className="mx-auto max-w-[1280px] px-6 pt-6 pb-24 md:px-16">
-      {crumbs}
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_460px] lg:gap-14">
-        <div className="min-w-0">
-          <JewelBoxGallery images={boxPhotos} title={product.title} />
-          <div className="mt-8">
-            <InfoRow />
-          </div>
-        </div>
-        <div className="m-1.5 min-w-0 border border-gold bg-card px-6 pt-10 pb-7 outline outline-1 outline-offset-[5px] outline-gold md:px-9 lg:sticky lg:top-28">
-          <Ornament />
-          <CollectionLine centered />
-          <h1 className="mt-3 text-center font-heading text-[clamp(1.875rem,3vw,2.25rem)] leading-[1.12] [overflow-wrap:anywhere]">{product.title}</h1>
-          {product.productType && <p className="mt-2 text-center text-sm text-muted-foreground">{product.productType}</p>}
-          <Price product={product} variant={variant} className="mt-4 text-center" />
-          <div className="mt-2">
-            <StockLine available={available} centered />
-          </div>
-          {product.description && <p className="mt-5 line-clamp-4 text-[15px] leading-relaxed">{product.description}</p>}
-          <div className="mt-5">
-            <MomentTags centered />
-          </div>
-          <div className="mt-6">
-            <OptionPicker product={product} variant={variant} onChange={setChosen} swatches={false} />
-          </div>
-          <div className="mt-6">
-            <AddToBag product={product} variant={variant} />
-          </div>
-          <div className="mt-3">
-            <SuitMyOutfit />
-          </div>
-          <div className="mt-3">
-            <Ask product={product} variant={variant} asButton />
-          </div>
-          <div className="mt-4">
-            <Details product={product} />
-          </div>
-        </div>
-      </div>
-      <Pairing product={product} linkBase={linkBase} />
     </div>
   )
 }

@@ -1,34 +1,13 @@
 /**
- * Sections taken from the stakeholder's own home and product page mockup (Dec 15).
+ * Home page sections from the chosen v1 design (the partner's own mockup, chosen Dec 16).
  * Several hold sample words that the store has no data for yet; each of those carries a
- * "Sample" tag, so the review can tell what is real (prices, photos, the Bag) from what
- * is only for show.
+ * "Sample" tag, so it is clear what is real (prices, photos, the Bag) and what is for show.
  */
 import { Link } from 'react-router-dom'
 import { formatDisplayPrice, type ProductSummary } from '@/lib/shopify'
 import { COLLECTIONS, pickCollectionPieces } from './collections'
 import { cn } from '@/lib/utils'
-
-/** Marks words or a section that is for show only. */
-export function SampleTag({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-normal tracking-normal normal-case text-muted-foreground',
-        className,
-      )}
-    >
-      Sample
-    </span>
-  )
-}
-
-/** A small label above a heading. Teal text, never gold: gold text fails contrast on the page. */
-export function Eyebrow({ children, className, onTeal = false }: { children: React.ReactNode; className?: string; onTeal?: boolean }) {
-  return (
-    <p className={cn('text-xs tracking-[0.2em] uppercase', onTeal ? 'text-gold-on-teal' : 'text-primary', className)}>{children}</p>
-  )
-}
+import { Container, Eyebrow, SampleTag } from '@/components/layout/PageShell'
 
 export function AnnouncementStrip() {
   return (
@@ -97,45 +76,47 @@ const OCCASIONS = [
 /** Four doors into the shop. The store has no occasion filter yet, so each opens the whole shop. */
 export function OccasionDoors({ products }: { products: ProductSummary[] }) {
   return (
-    <section aria-labelledby="mockup-occasions" className="mx-auto max-w-[1280px] px-6 py-16 md:px-16 md:py-20">
-      <div className="mb-9 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <div>
-          <Eyebrow>Begin with the moment</Eyebrow>
-          <h2 id="mockup-occasions" className="mt-3 font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
-            Shop by occasion <SampleTag className="ml-2 align-middle" />
-          </h2>
+    <section aria-labelledby="home-occasions">
+      <Container className="py-16 md:py-20">
+        <div className="mb-9 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <div>
+            <Eyebrow>Begin with the moment</Eyebrow>
+            <h2 id="home-occasions" className="mt-3 font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
+              Shop by occasion <SampleTag className="ml-2 align-middle" />
+            </h2>
+          </div>
+          <p className="max-w-[46ch] leading-relaxed text-muted-foreground">
+            Four clear doors into the house. No overwhelming catalogue, no sale banners, no pressure to decide before you are ready.
+          </p>
         </div>
-        <p className="max-w-[46ch] leading-relaxed text-muted-foreground">
-          Four clear doors into the house. No overwhelming catalogue, no sale banners, no pressure to decide before you are ready.
-        </p>
-      </div>
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-        {OCCASIONS.map((o, i) => (
-          <li key={o.name}>
-            <Link to="/shop" className="group block no-underline">
-              <PanelPhoto product={products[i % Math.max(products.length, 1)]} className="aspect-[4/5]" />
-              <span className="bar-teal block px-4 py-4">
-                <span className="block font-heading text-xl md:text-2xl">{o.name}</span>
-                <span className="mt-1 block text-sm leading-snug">{o.text}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
+          {OCCASIONS.map((o, i) => (
+            <li key={o.name}>
+              <Link to="/shop" className="group block no-underline">
+                <PanelPhoto product={products[i % Math.max(products.length, 1)]} className="aspect-[4/5]" />
+                <span className="bar-teal block px-4 py-4">
+                  <span className="block font-heading text-xl md:text-2xl">{o.name}</span>
+                  <span className="mt-1 block text-sm leading-snug">{o.text}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
     </section>
   )
 }
 
 /** Three named collections. The names are the stakeholder's; each shows a real piece and price from the catalog. */
-export function NamedCollections({ products, linkBase }: { products: ProductSummary[]; linkBase: string }) {
+export function NamedCollections({ products }: { products: ProductSummary[] }) {
   const pieces = pickCollectionPieces(products)
   return (
-    <section aria-labelledby="mockup-collections" className="bg-card">
-      <div className="mx-auto max-w-[1280px] px-6 py-16 md:px-16 md:py-20">
+    <section aria-labelledby="home-collections" className="bg-card">
+      <Container className="py-16 md:py-20">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
           <div>
             <Eyebrow>The collections</Eyebrow>
-            <h2 id="mockup-collections" className="mt-3 font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
+            <h2 id="home-collections" className="mt-3 font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
               Named. Curated. Recognisable. <SampleTag className="ml-2 align-middle" />
             </h2>
           </div>
@@ -157,7 +138,7 @@ export function NamedCollections({ products, linkBase }: { products: ProductSumm
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{c.text}</p>
                   {piece && <p className="mt-3 font-bold">{formatDisplayPrice(piece.price)}</p>}
                   <Link
-                    to={piece ? `${linkBase}/products/${piece.handle}` : '/shop'}
+                    to={piece ? `/products/${piece.handle}` : '/shop'}
                     className="mt-3 inline-flex min-h-11 items-center text-sm tracking-[0.12em] text-primary uppercase underline underline-offset-[5px]"
                   >
                     View the {c.name} collection
@@ -167,7 +148,7 @@ export function NamedCollections({ products, linkBase }: { products: ProductSumm
             )
           })}
         </ul>
-      </div>
+      </Container>
     </section>
   )
 }
@@ -195,11 +176,11 @@ export function OutfitColourSwatches({ className }: { className?: string }) {
 /** The "complete the look" editorial block: a large photo beside the styling offer. */
 export function CompleteTheLook({ product }: { product?: ProductSummary }) {
   return (
-    <section aria-labelledby="mockup-look" className="grid bg-muted md:grid-cols-[1.05fr_0.95fr]">
+    <section aria-labelledby="home-look" className="grid bg-muted md:grid-cols-[1.05fr_0.95fr]">
       <PanelPhoto product={product} className="aspect-square md:aspect-auto md:min-h-[560px]" />
       <div className="self-center px-6 py-14 md:px-[9%]">
         <Eyebrow>Complete the look</Eyebrow>
-        <h2 id="mockup-look" className="mt-3 font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
+        <h2 id="home-look" className="mt-3 font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
           Chosen for your outfit, not pulled from a wall.
         </h2>
         <p className="mt-5 text-lg leading-relaxed">
@@ -213,9 +194,6 @@ export function CompleteTheLook({ product }: { product?: ProductSummary }) {
         >
           Book virtual styling
         </Link>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Sending a photo isn&rsquo;t built yet; the button opens the styling request on the Contact page.
-        </p>
       </div>
     </section>
   )
@@ -223,9 +201,9 @@ export function CompleteTheLook({ product }: { product?: ProductSummary }) {
 
 export function StylingInvite() {
   return (
-    <section aria-labelledby="mockup-styling" className="bar-teal px-6 py-16 text-center md:py-20">
+    <section aria-labelledby="home-styling" className="bar-teal px-6 py-16 text-center md:py-20">
       <Eyebrow onTeal>Personal, without the pressure</Eyebrow>
-      <h2 id="mockup-styling" className="mx-auto mt-3 max-w-[22ch] font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
+      <h2 id="home-styling" className="mx-auto mt-3 max-w-[22ch] font-heading text-3xl lg:text-[44px] lg:leading-[1.1]">
         Not sure which set is yours?
       </h2>
       <p className="mx-auto mt-5 max-w-[60ch] text-lg leading-relaxed">

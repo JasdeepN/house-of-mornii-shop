@@ -1,6 +1,7 @@
 import { useMemo, useCallback, useEffect } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
-import { PageBreadcrumb } from '@/components/PageBreadcrumb'
+import { PageShell } from '@/components/layout/PageShell'
+import { primaryButtonClass, secondaryButtonClass } from '@/components/layout/styles'
 import { ProductListingLayout } from '@/components/ProductListingLayout'
 import {
   useProductListing,
@@ -53,56 +54,40 @@ export function CollectionPage() {
 
   if (listing.isLoading) {
     return (
-      <div className="min-h-screen bg-background pt-8 pb-16">
-        <div className="container mx-auto px-6 lg:px-20 text-center py-20">
-          <p className="text-muted-foreground tracking-widest animate-pulse">
-            Loading collection...
-          </p>
-        </div>
-      </div>
+      <PageShell title="Collection" hideTitle breadcrumb={[{ label: 'Collections', to: '/collections' }]}>
+        <p role="status" className="py-20 text-center text-muted-foreground">
+          Loading collection...
+        </p>
+      </PageShell>
     )
   }
 
   if (errorDisplay) {
     return (
-      <div className="min-h-screen bg-background pt-8 pb-16 flex items-center justify-center">
-        <div className="container mx-auto px-6 lg:px-20 text-center max-w-lg">
-          <h1 className="text-3xl mb-4 text-foreground">{errorDisplay.title}</h1>
-          <p className="mb-8 leading-relaxed text-muted-foreground">{errorDisplay.message}</p>
-          {errorDisplay.showRetry && (
-            <button onClick={() => window.location.reload()} className="px-6 py-2.5 text-sm tracking-[0.2em] uppercase border border-border text-foreground">Try Again</button>
-          )}
-        </div>
-      </div>
+      <PageShell title={errorDisplay.title} lead={errorDisplay.message} width="narrow">
+        {errorDisplay.showRetry && (
+          <button type="button" onClick={() => window.location.reload()} className={secondaryButtonClass}>
+            Try again
+          </button>
+        )}
+      </PageShell>
     )
   }
 
   if (listing.notFound || !collection) {
     return (
-      <div className="min-h-screen bg-background pt-8 pb-16 flex items-center justify-center">
-        <div className="container mx-auto px-6 lg:px-20 text-center max-w-lg">
-          <h1 className="text-3xl mb-4 text-foreground">Collection Not Found</h1>
-          <p className="mb-8 leading-relaxed text-muted-foreground">This collection doesn't exist or couldn't be loaded.</p>
-          <Link to="/collections" className="inline-flex items-center gap-2 text-sm tracking-[0.2em] uppercase text-primary">
-            <span>&larr;</span> Browse Collections
-          </Link>
-        </div>
-      </div>
+      <PageShell title="Collection not found" lead="This collection doesn't exist or couldn't be loaded." width="narrow">
+        <Link to="/collections" className={primaryButtonClass}>
+          Browse the collections
+        </Link>
+      </PageShell>
     )
   }
 
   return (
     <ProductListingLayout
       title={collection.title}
-      breadcrumb={
-        <PageBreadcrumb
-          items={[
-            { label: 'HOME', to: '/' },
-            { label: 'COLLECTIONS', to: '/collections' },
-            { label: collection.title.toUpperCase() },
-          ]}
-        />
-      }
+      breadcrumb={[{ label: 'Collections', to: '/collections' }, { label: collection.title }]}
       intro={collection.description || undefined}
       products={products}
       isLoading={false}

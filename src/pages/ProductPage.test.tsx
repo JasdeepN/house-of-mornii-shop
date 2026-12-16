@@ -52,16 +52,15 @@ describe('ProductPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Aria Pendant' })
 
     const nav = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(within(nav).getByRole('link', { name: 'EVERYDAY' })).toHaveAttribute('href', '/collections/everyday')
+    expect(within(nav).getByRole('link', { name: 'Everyday' })).toHaveAttribute('href', '/collections/everyday')
   })
 
-  it('lists related Products without the Product itself', async () => {
+  it('pairs it with another piece from its Collection', async () => {
     renderProduct('aria-pendant')
 
-    expect(await screen.findByText('Seren Studs')).toBeInTheDocument()
-    const cards = screen.getAllByTestId('product-card')
-    expect(cards.length).toBeGreaterThan(0)
-    expect(cards.some((c) => c.getAttribute('href') === '/products/aria-pendant')).toBe(false)
+    const pairing = await screen.findByRole('region', { name: 'Finish it quietly.' })
+    expect(await within(pairing).findByRole('heading', { level: 3 })).not.toHaveTextContent('Aria Pendant')
+    expect(within(pairing).getByRole('link', { name: 'View the piece' }).getAttribute('href')).not.toBe('/products/aria-pendant')
   })
 
   function renderFrom(from: string) {
@@ -80,8 +79,8 @@ describe('ProductPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Aria Pendant' })
 
     const nav = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(within(nav).getByRole('link', { name: 'SHOP' })).toHaveAttribute('href', '/shop?type=Necklace')
-    expect(within(nav).queryByRole('link', { name: 'COLLECTIONS' })).not.toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop?type=Necklace')
+    expect(within(nav).queryByRole('link', { name: 'Collections' })).not.toBeInTheDocument()
   })
 
   it('links back to the Collection it came from, named by its title', async () => {
@@ -90,7 +89,7 @@ describe('ProductPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Aria Pendant' })
 
     const nav = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(within(nav).getByRole('link', { name: 'EVERYDAY' })).toHaveAttribute('href', '/collections/everyday?sort=newest')
+    expect(within(nav).getByRole('link', { name: 'Everyday' })).toHaveAttribute('href', '/collections/everyday?sort=newest')
   })
 
   it('ignores a from state that is not a list URL', async () => {
@@ -99,7 +98,7 @@ describe('ProductPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Aria Pendant' })
 
     const nav = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(within(nav).getByRole('link', { name: 'COLLECTIONS' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Collections' })).toBeInTheDocument()
   })
 
   it('has no enquiry section without a Turnstile site key', async () => {

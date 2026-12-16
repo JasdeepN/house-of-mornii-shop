@@ -88,7 +88,7 @@ describe('ProductListingLayout', () => {
     const user = userEvent.setup()
     const onFiltersChange = renderLayout({ filters: { type: 'Tikka', hideSoldOut: true, sort: 'newest' } })
 
-    expect(screen.getByText('No Products match these filters')).toBeInTheDocument()
+    expect(screen.getByText('No pieces match these filters')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(onFiltersChange).toHaveBeenCalledWith({ type: null, hideSoldOut: false, sort: 'newest' })
   })

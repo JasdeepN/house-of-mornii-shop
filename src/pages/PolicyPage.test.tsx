@@ -41,8 +41,8 @@ describe('NotFoundPage', () => {
   it('has a heading and links to Shop and Home', () => {
     renderWithProviders(<NotFoundPage />, { initialEntries: ['/nope'] })
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'SHOP' })).toHaveAttribute('href', '/shop')
-    expect(screen.getByRole('link', { name: 'HOME' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', expect.stringContaining('noindex'))
   })
 })
