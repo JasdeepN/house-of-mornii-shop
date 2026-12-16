@@ -57,10 +57,10 @@ function BrandMark({ className }: { className?: string }) {
 }
 
 const navLinks = [
-  { label: 'SHOP', href: '/shop' },
-  { label: 'COLLECTIONS', href: '/collections' },
-  { label: 'ABOUT', href: '/about' },
-  { label: 'CONTACT', href: '/contact' },
+  { label: 'Shop', href: '/shop' },
+  { label: 'Collections', href: '/collections' },
+  { label: 'About', href: '/about' },
+  { label: 'Contact', href: '/contact' },
 ]
 
 export function Header() {
@@ -136,7 +136,7 @@ export function Header() {
                         key={link.href}
                         to={link.href}
                         onClick={() => setIsOpenDebounced(false)}
-                        className="flex min-h-11 items-center text-lg tracking-widest hover:text-accent transition-colors text-left"
+                        className="flex min-h-11 items-center text-lg tracking-widest uppercase hover:text-accent transition-colors text-left"
                       >
                         {link.label}
                       </Link>
@@ -145,9 +145,9 @@ export function Header() {
                       <Link
                         to="/account"
                         onClick={() => setIsOpenDebounced(false)}
-                        className="flex min-h-11 items-center text-lg tracking-widest hover:text-accent transition-colors text-left"
+                        className="flex min-h-11 items-center text-lg tracking-widest uppercase hover:text-accent transition-colors text-left"
                       >
-                        ACCOUNT
+                        Account
                       </Link>
                     ) : session.status === 'signed-out' ? (
                       <button
@@ -156,17 +156,17 @@ export function Header() {
                           setIsOpenDebounced(false)
                           openSignIn()
                         }}
-                        className="flex min-h-11 items-center text-lg tracking-widest hover:text-accent transition-colors text-left"
+                        className="flex min-h-11 items-center text-lg tracking-widest uppercase hover:text-accent transition-colors text-left"
                       >
-                        SIGN IN
+                        Sign in
                       </button>
                     ) : null}
                     <Button
                       asChild
-                      className="mt-4 min-h-11 bg-primary text-primary-foreground hover:bg-primary-hover font-semibold tracking-widest w-full"
+                      className="mt-4 min-h-11 bg-primary text-primary-foreground hover:bg-primary-hover font-semibold tracking-widest uppercase w-full"
                     >
                       <Link to="/contact#styling" onClick={() => setIsOpenDebounced(false)}>
-                        BOOK A STYLING
+                        Book a styling
                       </Link>
                     </Button>
                   </nav>
@@ -180,7 +180,7 @@ export function Header() {
                   <Link
                     key={link.href}
                     to={link.href}
-                    className="text-sm tracking-widest hover:text-accent transition-colors relative group"
+                    className="text-sm tracking-widest uppercase hover:text-accent transition-colors relative group"
                   >
                     {link.label}
                     <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-accent group-hover:w-full transition-all duration-300" />
@@ -196,9 +196,9 @@ export function Header() {
                 <Button
                   asChild
                   variant="outline"
-                  className="min-h-11 border-accent bg-transparent text-foreground hover:bg-primary-hover hover:text-foreground font-semibold tracking-widest"
+                  className="min-h-11 border-accent bg-transparent text-foreground hover:bg-primary-hover hover:text-foreground font-semibold tracking-widest uppercase"
                 >
-                  <Link to="/contact#styling">BOOK A STYLING</Link>
+                  <Link to="/contact#styling">Book a styling</Link>
                 </Button>
               </div>
             </>

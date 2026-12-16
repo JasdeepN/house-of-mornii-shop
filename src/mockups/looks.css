@@ -70,10 +70,10 @@ html[data-look='peacock'] main section.bar-teal {
 html[data-look='peacock'] [data-eyebrow]::before {
 	content: '';
 	display: inline-block;
-	width: 0.85em;
-	height: 1.3em;
-	margin-right: 0.55em;
-	vertical-align: -0.3em;
+	width: 1.05em;
+	height: 1.6em;
+	margin-right: 0.6em;
+	vertical-align: -0.45em;
 	background: var(--peacock-eye) center / contain no-repeat;
 }
 
@@ -206,4 +206,10 @@ html[data-look='fullbleed'] [data-hero] [data-frame-size]::after {
 	bottom: auto;
 	right: 12px;
 	top: 12px;
+}
+
+/* v2: the wider text serif needs a slightly smaller hero headline to keep clear of the photo */
+html[data-look='clarity'] [data-hero] h1 {
+	font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+	letter-spacing: -0.01em;
 }

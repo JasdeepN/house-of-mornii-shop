@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/utils'
 import { Header } from './Header'
@@ -31,9 +31,10 @@ describe('Header on phones', () => {
     const user = userEvent.setup()
     renderWithProviders(<Header />)
     await user.click(screen.getByRole('button', { name: 'Open menu' }))
-    expect(await screen.findByRole('button', { name: 'SIGN IN' })).toBeInTheDocument()
-    expect(screen.getAllByText('BOOK A STYLING')).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'BOOK A STYLING' })).toHaveAttribute('href', '/contact#styling')
-    expect(screen.queryByRole('button', { name: 'BOOK A STYLING' })).not.toBeInTheDocument()
+    const sheet = await screen.findByRole('dialog')
+    expect(await within(sheet).findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(within(sheet).getAllByText('Book a styling')).toHaveLength(1)
+    expect(within(sheet).getByRole('link', { name: 'Book a styling' })).toHaveAttribute('href', '/contact#styling')
+    expect(screen.queryByRole('button', { name: 'Book a styling' })).not.toBeInTheDocument()
   })
 })

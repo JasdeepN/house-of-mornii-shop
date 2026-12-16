@@ -22,30 +22,30 @@ describe('Header', () => {
   it('renders nav links', () => {
     renderWithProviders(<Header />)
 
-    expect(screen.getByText('SHOP')).toBeInTheDocument()
-    expect(screen.getByText('COLLECTIONS')).toBeInTheDocument()
-    expect(screen.getByText('ABOUT')).toBeInTheDocument()
-    expect(screen.getByText('CONTACT')).toBeInTheDocument()
+    expect(screen.getByText('Shop')).toBeInTheDocument()
+    expect(screen.getByText('Collections')).toBeInTheDocument()
+    expect(screen.getByText('About')).toBeInTheDocument()
+    expect(screen.getByText('Contact')).toBeInTheDocument()
   })
 
   it('renders BOOK A STYLING link', () => {
     renderWithProviders(<Header />)
-    expect(screen.getByText('BOOK A STYLING')).toBeInTheDocument()
+    expect(screen.getByText('Book a styling')).toBeInTheDocument()
   })
 
   it('nav links point to correct routes', () => {
     renderWithProviders(<Header />)
 
-    const shopLink = screen.getByText('SHOP').closest('a')
+    const shopLink = screen.getByText('Shop').closest('a')
     expect(shopLink).toHaveAttribute('href', '/shop')
 
-    const aboutLink = screen.getByText('ABOUT').closest('a')
+    const aboutLink = screen.getByText('About').closest('a')
     expect(aboutLink).toHaveAttribute('href', '/about')
 
-    const collectionsLink = screen.getByText('COLLECTIONS').closest('a')
+    const collectionsLink = screen.getByText('Collections').closest('a')
     expect(collectionsLink).toHaveAttribute('href', '/collections')
 
-    const contactLink = screen.getByText('CONTACT').closest('a')
+    const contactLink = screen.getByText('Contact').closest('a')
     expect(contactLink).toHaveAttribute('href', '/contact')
   })
 
