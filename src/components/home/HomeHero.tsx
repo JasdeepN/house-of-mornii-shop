@@ -57,7 +57,7 @@ export function HomeHero({ products }: { products: ProductSummary[] }) {
             'linear-gradient(90deg, var(--color-background) 0%, var(--color-background) 34%, color-mix(in oklch, var(--color-background) 75%, transparent) 46%, transparent 62%)',
         }}
       />
-      <div className="relative mx-auto w-full max-w-[1280px] px-6 py-12 md:flex md:min-h-[640px] md:items-center md:px-16">
+      <div className="relative mx-auto w-full max-w-[1280px] px-6 py-12 md:flex md:min-h-[640px] md:items-center lg:px-16">
         <div className="max-w-[520px]">
           <Eyebrow>{EYEBROW}</Eyebrow>
           <h1 className="mt-5 font-heading text-[clamp(2.75rem,6vw,5rem)] leading-[1.02]">{HEADLINE}</h1>

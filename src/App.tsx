@@ -37,7 +37,7 @@ const OrderDetailPage = lazy(() => import('@/pages/OrderDetailPage').then((m) =>
 
 /** Shown while a page's code loads: blank space the height of a page, so the footer doesn't jump up. */
 function RouteLoader() {
-  return <div className="min-h-[70vh]" aria-busy="true" aria-label="Loading" />
+  return <div className="min-h-[70vh]" role="status" aria-busy="true" aria-label="Loading" />
 }
 
 /** The design mockups once lived at /v1–/v3 (Dec 2026); v1 is now the real design, so old links open the live page. */

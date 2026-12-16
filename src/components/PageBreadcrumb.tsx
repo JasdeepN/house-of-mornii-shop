@@ -37,7 +37,7 @@ export function PageBreadcrumb({ items, className, centered = false }: PageBread
                     {item.label}
                   </span>
                 ) : item.to ? (
-                  <Link to={item.to} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foreground hover:underline">
+                  <Link to={item.to} className="-mx-1 inline-flex min-h-11 min-w-11 items-center px-1 underline-offset-4 hover:text-foreground hover:underline">
                     {item.label}
                   </Link>
                 ) : (

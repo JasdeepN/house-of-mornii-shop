@@ -85,7 +85,7 @@ export function ProductPage() {
   }, [product?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isLoading) {
-    return <div className="min-h-[70vh]" aria-busy="true" aria-label="Loading the piece" />
+    return <div className="min-h-[70vh]" role="status" aria-busy="true" aria-label="Loading the piece" />
   }
 
   if (errorDisplay) {

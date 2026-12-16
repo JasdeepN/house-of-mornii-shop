@@ -34,7 +34,7 @@ export async function unlockCheckout(page: Page): Promise<void> {
 /** Adds a Product to the Bag from its Product page and waits until the Bag holds it. */
 export async function addProductToBag(page: Page, handle: string): Promise<void> {
   await page.goto(`/products/${handle}`)
-  const add = page.getByRole('button', { name: /add to bag/i })
+  const add = page.getByTestId('add-to-cart')
   await add.click()
   // The Cart id is stored once the first mutation lands; "ADDING..." clears when the mutation ends.
   await page.waitForFunction(() => !!localStorage.getItem('hom-cart-id'), undefined, { timeout: 30_000 })

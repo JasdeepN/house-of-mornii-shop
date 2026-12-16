@@ -12,7 +12,7 @@ import { pageTitleClass } from './styles'
 
 /** The page width and side margins: 1280px at most, 24px on phones, 64px from md up. */
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('mx-auto w-full max-w-[1280px] px-6 md:px-16', className)}>{children}</div>
+  return <div className={cn('mx-auto w-full max-w-[1280px] px-6 lg:px-16', className)}>{children}</div>
 }
 
 /** A small label above a heading. Teal text, never gold: gold text fails contrast on the page. */

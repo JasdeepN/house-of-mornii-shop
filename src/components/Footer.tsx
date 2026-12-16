@@ -42,7 +42,7 @@ export function Footer() {
 
   return (
     <footer className="bar-teal relative z-50">
-      <div className="mx-auto grid max-w-[1280px] gap-10 px-6 py-14 sm:grid-cols-3 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-16">
+      <div className="mx-auto grid max-w-[1280px] gap-10 px-6 py-14 sm:grid-cols-3 md:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-16">
         <div className="sm:col-span-3 md:col-span-1">
           <Link to="/" aria-label="House of Mornii, home" className="inline-flex flex-col gap-1 leading-none no-underline">
             <span className="text-[11px] font-bold tracking-[0.3em]">HOUSE OF</span>
@@ -57,7 +57,7 @@ export function Footer() {
             <ul>
               {column.links.map((link) => (
                 <li key={link.to}>
-                  <Link to={link.to} className="inline-flex min-h-11 items-center text-[15px] no-underline hover:underline">
+                  <Link to={link.to} className="inline-flex min-h-11 min-w-11 items-center text-[15px] no-underline hover:underline">
                     {link.label}
                   </Link>
                 </li>
@@ -71,7 +71,8 @@ export function Footer() {
           </div>
         )}
       </div>
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 border-t border-border px-6 py-2 text-sm md:px-16">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-16">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border py-2 text-sm">
         <span>&copy; {year} House of Mornii</span>
         <button
           type="button"
@@ -81,6 +82,7 @@ export function Footer() {
           <ArrowUp size={16} aria-hidden="true" />
           Back to top
         </button>
+        </div>
       </div>
     </footer>
   )
