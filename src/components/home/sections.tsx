@@ -50,6 +50,7 @@ function PanelPhoto({ product, className, fit = 'contain' }: { product?: Product
           src={image.url}
           alt=""
           loading="lazy"
+          data-photo=""
           className={cn('absolute inset-0 h-full w-full', fit === 'cover' ? 'object-cover' : 'object-contain p-[10%]')}
         />
       )}

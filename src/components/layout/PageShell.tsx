@@ -18,7 +18,7 @@ export function Container({ children, className }: { children: ReactNode; classN
 /** A small label above a heading. Teal text, never gold: gold text fails contrast on the page. */
 export function Eyebrow({ children, className, onTeal = false }: { children: ReactNode; className?: string; onTeal?: boolean }) {
   return (
-    <p className={cn('text-xs tracking-[0.2em] uppercase', onTeal ? 'text-gold-on-teal' : 'text-primary', className)}>{children}</p>
+    <p data-eyebrow="" className={cn('text-xs tracking-[0.2em] uppercase', onTeal ? 'text-gold-on-teal' : 'text-primary', className)}>{children}</p>
   )
 }
 

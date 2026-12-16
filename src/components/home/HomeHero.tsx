@@ -37,6 +37,7 @@ export function HomeHero({ products }: { products: ProductSummary[] }) {
             src={image.url}
             alt={image.alt}
             fetchPriority="high"
+            data-photo=""
             className={cn('absolute inset-0 h-full w-full', image.fit === 'cover' ? 'object-cover' : 'object-contain p-[8%]')}
           />
         )}

@@ -16,13 +16,14 @@ export function CollectionCard({ collection, media }: CollectionCardProps) {
       data-testid="collection-card"
       className="group relative rounded-[18px] bg-card p-1.5 pb-3.5 text-foreground shadow-[0_1px_2px_oklch(0.3_0.04_200/0.06),0_10px_30px_-12px_oklch(0.3_0.04_200/0.18)] transition-[transform,box-shadow] duration-300 hover:-translate-y-[3px] hover:shadow-[0_2px_4px_oklch(0.3_0.04_200/0.08),0_18px_40px_-14px_oklch(0.3_0.04_200/0.26)] focus-within:-translate-y-[3px] min-[761px]:rounded-[22px] min-[761px]:p-2.5 min-[761px]:pb-[18px]"
     >
-      <div className="grid aspect-square place-items-center overflow-hidden rounded-[13px] bg-muted min-[761px]:rounded-2xl">
+      <div className="relative grid aspect-square place-items-center overflow-hidden rounded-[13px] bg-muted min-[761px]:rounded-2xl">
         {media ? (
           media
         ) : image ? (
           <img
             src={`${image.url}${image.url.includes('?') ? '&' : '?'}width=600`}
             alt=""
+            data-photo=""
             className="block h-full w-full object-contain p-[6%]"
             loading="lazy"
           />

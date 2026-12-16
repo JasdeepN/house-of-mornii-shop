@@ -35,12 +35,22 @@ const AddressesPage = lazy(() => import('@/pages/AddressesPage').then((m) => ({ 
 const OrdersPage = lazy(() => import('@/pages/OrdersPage').then((m) => ({ default: m.OrdersPage })))
 const OrderDetailPage = lazy(() => import('@/pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })))
 
+// Design mockups and the photo checker (src/mockups): the dev deploy sets VITE_MOCKUPS, production leaves the code out.
+const MOCKUPS = import.meta.env.DEV || import.meta.env.VITE_MOCKUPS === 'true'
+const MockupBar = MOCKUPS ? lazy(() => import('@/mockups/MockupBar').then((m) => ({ default: m.MockupBar }))) : null
+const MockupLookLink = MOCKUPS
+  ? lazy(() => import('@/mockups/MockupLookLink').then((m) => ({ default: m.MockupLookLink })))
+  : null
+const PhotoCheckPage = MOCKUPS
+  ? lazy(() => import('@/mockups/PhotoCheckPage').then((m) => ({ default: m.PhotoCheckPage })))
+  : null
+
 /** Shown while a page's code loads: blank space the height of a page, so the footer doesn't jump up. */
 function RouteLoader() {
   return <div className="min-h-[70vh]" role="status" aria-busy="true" aria-label="Loading" />
 }
 
-/** The design mockups once lived at /v1–/v3 (Dec 2026); v1 is now the real design, so old links open the live page. */
+/** In production, /v1–/v3 (the Dec 2026 design mockups) open the live page. On dev they pick a mockup look. */
 function OldMockupLink() {
   const { pathname, search } = useLocation()
   const live = pathname.replace(/^\/v[123]/, '') || '/'
@@ -79,8 +89,9 @@ function AnimatedRoutes() {
             <Route path="/policies/terms" element={<PolicyPage kind="terms" />} />
             {HealthPage && <Route path="/_health" element={<HealthPage />} />}
             {['v1', 'v2', 'v3'].map((v) => (
-              <Route key={v} path={`/${v}/*`} element={<OldMockupLink />} />
+              <Route key={v} path={`/${v}/*`} element={MockupLookLink ? <MockupLookLink /> : <OldMockupLink />} />
             ))}
+            {PhotoCheckPage && <Route path="/tools/photo-check" element={<PhotoCheckPage />} />}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
@@ -93,6 +104,11 @@ function AppContent() {
   return (
     <>
       <div className="relative" style={{ zIndex: 2 }}>
+        {MockupBar && (
+          <Suspense fallback={null}>
+            <MockupBar />
+          </Suspense>
+        )}
         <Header />
         <ScrollToHash />
         <main>

@@ -81,6 +81,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                 <img
                   src={sized(first.url)}
                   alt=""
+                  data-photo=""
                   className="block h-full w-full object-contain p-[6%]"
                   loading="lazy"
                 />
@@ -88,6 +89,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                   <img
                     src={sized(second.url)}
                     alt=""
+                    data-photo=""
                     className="absolute inset-0 block h-full w-full object-contain p-[6%] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                     loading="lazy"
                   />

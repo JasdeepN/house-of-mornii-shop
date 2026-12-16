@@ -50,7 +50,15 @@ Every new design follows these, and stakeholder reviews judge options against th
 
 ## Page frame (v1 "Cream window")
 
-The stakeholder picked v1, "Cream window", on 2026-12-16. It is now the live design; the `/v1`, `/v2` and `/v3` mockup links redirect to the real pages.
+The stakeholder picked v1, "Cream window", on 2026-12-16. It is now the live design; in production the `/v1`, `/v2` and `/v3` links redirect to the real pages.
+
+### Mockup looks and the photo checker (dev only)
+
+`src/mockups` layers trial looks over the live design on the dev site. Opening `/v1` (Peacock), `/v2` (Clear text) or `/v3` (Full photos) picks a look for the browser tab and sets `data-look` on `<html>`; `src/mockups/looks.css` holds the overrides, and a bar above the header switches looks or goes back to the live design. In the Full photos look every product photo fills its frame and each frame is labelled with its shape and size.
+
+`/tools/photo-check` checks a new product photo in the browser (size, shape, backdrop, framing, sharpness, exposure) and previews it in the site's frames. Nothing is uploaded.
+
+Both only build when `VITE_MOCKUPS` is `true` (set for `dev` in `deploy-site.yml`) or in local development. Product photos carry `data-photo` and eyebrows `data-eyebrow` so the looks can find them.
 
 **Every page in `src/pages` renders inside `<PageShell>`** from [`src/components/layout/PageShell.tsx`](src/components/layout/PageShell.tsx), or inside `ProductListingLayout` for product grids, which wraps `PageShell` itself. `src/pages/pages-use-page-shell.test.ts` fails the build when a page does not, or when it brings back an old style (`container mx-auto`, `OrnamentalBorder`, `glass-panel`, `tracking-widest`). Only the home page, the product page and `/_health` lay out their own bands, and they still use the shared `Container`.
 
