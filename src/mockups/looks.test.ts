@@ -4,9 +4,9 @@ import { describeRatio, frameLabel, livePathFor, lookForVersion, onLookChange, r
 describe('mockup looks', () => {
   afterEach(() => sessionStorage.clear())
 
-  it('maps /v1–/v3 to the three looks', () => {
+  it('maps /v1 and /v3 to their looks', () => {
     expect(lookForVersion('v1')).toBe('peacock')
-    expect(lookForVersion('v2')).toBe('clarity')
+    expect(lookForVersion('v2')).toBeNull()
     expect(lookForVersion('v3')).toBe('frames')
     expect(lookForVersion('v4')).toBeNull()
   })
@@ -20,12 +20,12 @@ describe('mockup looks', () => {
   it('remembers the look for the tab and tells listeners', () => {
     const seen: (string | null)[] = []
     const stop = onLookChange((l) => seen.push(l))
-    writeLook('clarity')
-    expect(readLook()).toBe('clarity')
+    writeLook('peacock')
+    expect(readLook()).toBe('peacock')
     writeLook(null)
     expect(readLook()).toBeNull()
     stop()
-    expect(seen).toEqual(['clarity', null])
+    expect(seen).toEqual(['peacock', null])
   })
 
   it('ignores a stored value that is not a look', () => {

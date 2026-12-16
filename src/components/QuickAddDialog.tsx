@@ -31,7 +31,7 @@ export function QuickAddDialog({ product, open, onOpenChange }: QuickAddDialogPr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card text-foreground">
+      <DialogContent data-text="clear" className="bg-card text-foreground">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl font-normal">Choose an option</DialogTitle>
           <DialogDescription className="text-muted-foreground">{product.title}</DialogDescription>

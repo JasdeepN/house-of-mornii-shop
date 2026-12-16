@@ -1,13 +1,13 @@
 /**
- * Design mockups on the dev site (Dec 16, 2026): three looks layered over the live design.
- * v3 was "Full photos"; on Dec 16 that became the real design, so v3 now only labels photo frames.
+ * Design mockups on the dev site (Dec 16, 2026): trial looks layered over the live design.
+ * On Dec 16 the "Clear text" (v2) and "Full photos" (v3) looks became the real design: /v2 now opens the
+ * live page, and v3 only labels photo frames.
  * Visiting /v1, /v2 or /v3 picks a look for this browser tab; every page then shows it.
  * Only bundled when VITE_MOCKUPS is "true" (the dev deploy) or in local development.
  */
 
 export const LOOKS = [
   { version: 'v1', id: 'peacock', label: 'Peacock' },
-  { version: 'v2', id: 'clarity', label: 'Clear text' },
   { version: 'v3', id: 'frames', label: 'Photo sizes' },
 ] as const
 

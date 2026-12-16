@@ -1,0 +1,79 @@
+/*
+ * Clear text (picked on 2026-12-16 from the dev mockup look "Clear text").
+ * Page content uses a sturdier serif for headings, a larger system sans for body text,
+ * slightly darker text, and sentence case instead of small spaced-out capitals.
+ * The header, menu and footer keep the original type, so this is scoped to <main>
+ * and to the dialogs and drawers that open over a page (mark them data-text="clear").
+ */
+
+/* Source Serif 4 (OFL, see assets/fonts/OFL-source-serif-4.txt): optical sizes keep strokes sturdy at small sizes */
+@font-face {
+	font-family: 'Mornii Text';
+	src: url('../assets/fonts/ss4-opsz-normal.woff2') format('woff2');
+	font-weight: 200 900;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Mornii Text';
+	src: url('../assets/fonts/ss4-opsz-italic.woff2') format('woff2');
+	font-weight: 200 900;
+	font-style: italic;
+	font-display: swap;
+}
+
+:is(main, [data-text='clear']) {
+	--font-heading: 'Mornii Text', Georgia, 'Times New Roman', serif;
+	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--foreground: oklch(0.29 0.04 200);
+	--color-foreground: oklch(0.29 0.04 200);
+	--muted-foreground: oklch(0.39 0.02 175);
+	--color-muted-foreground: oklch(0.39 0.02 175);
+	--card-foreground: oklch(0.29 0.04 200);
+	--color-card-foreground: oklch(0.29 0.04 200);
+	font-family: var(--font-body);
+	font-size: 1.0625rem;
+	line-height: 1.6;
+	-webkit-font-smoothing: auto;
+	-moz-osx-font-smoothing: auto;
+	text-rendering: optimizeLegibility;
+}
+
+:is(main, [data-text='clear']) :is(h1, h2, h3, h4, h5, h6, .font-heading) {
+	font-family: var(--font-heading);
+	font-weight: 500;
+	font-optical-sizing: auto;
+	letter-spacing: -0.005em;
+}
+:is(main, [data-text='clear']) h1 {
+	font-weight: 450;
+}
+
+:is(main, [data-text='clear']) .text-xs {
+	font-size: 0.8125rem;
+	line-height: 1.5;
+}
+:is(main, [data-text='clear']) .text-sm {
+	font-size: 0.9375rem;
+	line-height: 1.55;
+}
+:is(main, [data-text='clear']) .leading-relaxed {
+	line-height: 1.7;
+}
+
+/* Sentence case instead of small spaced-out capitals */
+:is(main, [data-text='clear']) :is(.uppercase, .pill-btn) {
+	text-transform: none;
+	letter-spacing: 0.01em;
+}
+:is(main, [data-text='clear']) [data-eyebrow] {
+	font-size: 0.875rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+/* The wider serif needs a slightly smaller hero headline to keep clear of the photo */
+main [data-hero] h1 {
+	font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+	letter-spacing: -0.01em;
+}

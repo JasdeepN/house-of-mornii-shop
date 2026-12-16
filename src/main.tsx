@@ -10,6 +10,7 @@ import { followReducedMotion } from './lib/reduced-motion'
 
 import './tailwind.css'
 import './index.scss'
+import './styles/clear-text.css'
 
 // Initialise analytics early so the first page-view event fires correctly.
 followReducedMotion()

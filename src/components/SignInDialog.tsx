@@ -42,7 +42,7 @@ export function SignInDialog({ open, onOpenChange }: SignInDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md glass-panel border-gold z-[60]">
+      <DialogContent data-text="clear" className="sm:max-w-md glass-panel border-gold z-[60]">
         <DialogHeader>
           <DialogTitle className="text-center text-lg tracking-widest">SIGN IN</DialogTitle>
           <DialogDescription className="text-center">

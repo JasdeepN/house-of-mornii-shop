@@ -54,9 +54,11 @@ The stakeholder picked v1, "Cream window", on 2026-12-16. It is now the live des
 
 ### Mockup looks and the photo checker (dev only)
 
-`src/mockups` layers trial looks over the live design on the dev site. Opening `/v1` (Peacock), `/v2` (Clear text) or `/v3` (Photo sizes) picks a look for the browser tab and sets `data-look` on `<html>`; `src/mockups/looks.css` holds the overrides, and a bar above the header switches looks or goes back to the live design. The Photo sizes look outlines each product photo frame and labels it with its shape, size and the photo width it needs.
+`src/mockups` layers trial looks over the live design on the dev site. Opening `/v1` (Peacock) or `/v3` (Photo sizes) picks a look for the browser tab and sets `data-look` on `<html>`; `src/mockups/looks.css` holds the overrides, and a bar above the header switches looks or goes back to the live design. The Photo sizes look outlines each product photo frame and labels it with its shape, size and the photo width it needs.
 
-On 2026-12-16 the stakeholder picked the "Full photos" trial look: product photos now fill their frames (`object-cover`, no padding) in the real design. Shoot photos square with the piece centred and some room around it, because frames that are not square (the 4:5 panels, the wide hero) crop the edges. The photo checker at `/tools/photo-check` previews each crop.
+On 2026-12-16 the stakeholder picked the "Clear text" trial look for page content: `src/styles/clear-text.css` gives `<main>` and dialogs marked `data-text="clear"` the Mornii Text serif (Source Serif 4) for headings, a larger system sans for body text, slightly darker text and sentence case instead of small capitals. The header, menu and footer keep Mornii Display and their capitals; mark any new dialog or drawer that shows page content with `data-text="clear"`.
+
+The stakeholder also picked the "Full photos" trial look: product photos now fill their frames (`object-cover`, no padding) in the real design. Shoot photos square with the piece centred and some room around it, because frames that are not square (the 4:5 panels, the wide hero) crop the edges. The photo checker at `/tools/photo-check` previews each crop.
 
 Dev-only features live behind `MOCKUPS` in `src/App.tsx` (`import.meta.env.DEV` or `VITE_MOCKUPS === 'true'`, which only the dev deploy sets). Put a new dev-only page or tool behind the same flag; production builds leave it out entirely.
 

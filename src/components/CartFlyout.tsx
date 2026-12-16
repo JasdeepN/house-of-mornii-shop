@@ -172,6 +172,7 @@ export function CartFlyout() {
     <Sheet open={isCartOpen} onOpenChange={setCartOpen}>
       <SheetContent
         data-testid="cart-flyout"
+        data-text="clear"
         side="right"
         className="flex flex-col w-full sm:max-w-[420px] p-0 bg-background border-l border-border"
         onOpenAutoFocus={(e) => {
