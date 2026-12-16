@@ -95,6 +95,11 @@ export function Header() {
 
   return (
     <>
+    {/* Announcement strip: on every page, above the logo, as in the stakeholder's design. Part of the header, so it shows with the first paint. */}
+    <p className="bar-teal px-4 py-2.5 text-center text-xs tracking-[0.16em] uppercase">
+      Curated South Asian jewellery <span aria-hidden="true">·</span> Prices in CAD <span aria-hidden="true">·</span> Virtual styling
+      available
+    </p>
     {/* Logo row: scrolls away with the page. Fixed height, so the logo loading in never shifts the page. */}
     <div className={`flex justify-center py-2 ${CHAMPAGNE}`}>
       <Link

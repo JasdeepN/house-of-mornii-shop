@@ -9,15 +9,6 @@ import { COLLECTIONS, pickCollectionPieces } from './collections'
 import { cn } from '@/lib/utils'
 import { Container, Eyebrow, SampleTag } from '@/components/layout/PageShell'
 
-export function AnnouncementStrip() {
-  return (
-    <p className="bar-teal px-4 py-2.5 text-center text-xs tracking-[0.16em] uppercase">
-      Curated South Asian jewellery <span aria-hidden="true">·</span> Prices in CAD <span aria-hidden="true">·</span> Virtual styling
-      available
-    </p>
-  )
-}
-
 const PROMISES = [
   { title: 'Curated, not crowded', text: 'Named collections instead of walls of near-identical sets.' },
   { title: 'Honest scale', text: 'Real close-ups and measurements beside every campaign photo.' },
@@ -91,10 +82,10 @@ export function OccasionDoors({ products }: { products: ProductSummary[] }) {
         </div>
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
           {OCCASIONS.map((o, i) => (
-            <li key={o.name}>
-              <Link to="/shop" className="group block no-underline">
+            <li key={o.name} className="flex">
+              <Link to="/shop" className="group flex w-full flex-col no-underline">
                 <PanelPhoto product={products[i % Math.max(products.length, 1)]} className="aspect-[4/5]" />
-                <span className="bar-teal block px-4 py-4">
+                <span className="bar-teal block flex-1 px-4 py-4">
                   <span className="block font-heading text-xl md:text-2xl">{o.name}</span>
                   <span className="mt-1 block text-sm leading-snug">{o.text}</span>
                 </span>

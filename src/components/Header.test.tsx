@@ -14,6 +14,11 @@ vi.mock('@/hooks/use-mobile', () => ({
 }))
 
 describe('Header', () => {
+  it('shows the announcement strip on every page, with the header itself', () => {
+    renderWithProviders(<Header />)
+    expect(screen.getByText(/Prices in CAD/)).toBeInTheDocument()
+  })
+
   it('renders nav links', () => {
     renderWithProviders(<Header />)
 

@@ -3,7 +3,6 @@ import { HomeHero } from '@/components/home/HomeHero'
 import { FeaturedPieces } from '@/components/home/FeaturedPieces'
 import { useFeatured } from '@/components/home/useFeatured'
 import {
-  AnnouncementStrip,
   CompleteTheLook,
   NamedCollections,
   OccasionDoors,
@@ -20,7 +19,6 @@ export function HomePage() {
 
   return (
     <>
-      <AnnouncementStrip />
       <HomeHero products={products} />
       <TrustStrip />
       <OccasionDoors products={withPhotos} />
