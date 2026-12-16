@@ -191,7 +191,7 @@ function WindowHero({ image }: { image: HeroImage | null }) {
   // Phones keep the desktop idea: the words sit on cream over the bottom of the photo, which fades into
   // the page, instead of the photo standing alone above the headline.
   return (
-    <section className="relative flex min-h-[clamp(640px,165vw,780px)] flex-col justify-end md:block md:min-h-[640px]">
+    <section data-hero="window" className="relative flex min-h-[clamp(640px,165vw,780px)] flex-col justify-end md:block md:min-h-[640px]">
       <HeroPicture
         image={image}
         className="absolute inset-x-0 top-0 bottom-[38%] md:inset-y-0 md:right-0 md:bottom-0 md:left-[30%]"
@@ -227,7 +227,7 @@ function WindowHero({ image }: { image: HeroImage | null }) {
 function SalonHero({ image }: { image: HeroImage | null }) {
   return (
     // Phones keep the desktop idea: the teal panel sits over the photo rather than under it.
-    <section className="relative flex min-h-[clamp(640px,165vw,780px)] flex-col justify-end md:block md:h-[640px] md:min-h-0">
+    <section data-hero="salon" className="relative flex min-h-[clamp(640px,165vw,780px)] flex-col justify-end md:block md:h-[640px] md:min-h-0">
       <HeroPicture image={image} className="absolute inset-x-0 top-0 bottom-[30%] md:inset-0" />
       <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-4 md:h-full md:px-16 md:py-16">
         <div className="bar-teal flex flex-col justify-center px-6 py-10 md:h-full md:max-w-[540px] md:px-12 md:py-12">
