@@ -1,13 +1,10 @@
 import { Link } from 'react-router-dom'
 import { useShopBrand, type ProductSummary } from '@/lib/shopify'
 import { Eyebrow } from '@/components/layout/PageShell'
-import { cn } from '@/lib/utils'
 
 interface HeroImage {
   url: string
   alt: string
-  /** A Brand cover photo fills its frame; a Product photo is shown whole. */
-  fit: 'cover' | 'contain'
 }
 
 const EYEBROW = 'Rang collection · Reception and sangeet'
@@ -17,9 +14,9 @@ const LEAD = 'Heritage-inspired jewellery for receptions, sangeets and celebrati
 /** The Brand cover image from Shopify's brand settings, or else the first Product photo. */
 function useHeroImage(products: ProductSummary[]): HeroImage | null {
   const { coverImage } = useShopBrand()
-  if (coverImage) return { url: coverImage.url, alt: '', fit: 'cover' }
+  if (coverImage) return { url: coverImage.url, alt: '' }
   const first = products.find((p) => p.featuredImage)?.featuredImage
-  return first ? { url: first.url, alt: '', fit: 'contain' } : null
+  return first ? { url: first.url, alt: '' } : null
 }
 
 /**
@@ -38,7 +35,7 @@ export function HomeHero({ products }: { products: ProductSummary[] }) {
             alt={image.alt}
             fetchPriority="high"
             data-photo=""
-            className={cn('absolute inset-0 h-full w-full', image.fit === 'cover' ? 'object-cover' : 'object-contain p-[8%]')}
+            className="absolute inset-0 h-full w-full object-cover"
           />
         )}
       </div>

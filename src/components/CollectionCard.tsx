@@ -24,7 +24,7 @@ export function CollectionCard({ collection, media }: CollectionCardProps) {
             src={`${image.url}${image.url.includes('?') ? '&' : '?'}width=600`}
             alt=""
             data-photo=""
-            className="block h-full w-full object-contain p-[6%]"
+            className="block h-full w-full object-cover"
             loading="lazy"
           />
         ) : (

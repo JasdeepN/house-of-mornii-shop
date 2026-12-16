@@ -389,7 +389,7 @@ export function Pairing({ product }: { product: Product }) {
         <div className="grid grid-cols-[120px_1fr] items-center gap-5 border border-border bg-card p-4 sm:grid-cols-[160px_1fr]">
           <div className="relative aspect-square overflow-hidden bg-muted">
             {pair.featuredImage && (
-              <img src={pair.featuredImage.url} alt="" loading="lazy" data-photo="" className="absolute inset-0 h-full w-full object-contain p-[8%]" />
+              <img src={pair.featuredImage.url} alt="" loading="lazy" data-photo="" className="absolute inset-0 h-full w-full object-cover" />
             )}
           </div>
           <div className="min-w-0">

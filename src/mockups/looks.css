@@ -173,20 +173,15 @@ html[data-look='clarity'] header nav a {
 }
 
 /* ============================================================== */
-/* v3 Full photos: every product photo fills its frame, frames labelled */
+/* v3 Photo sizes: each product photo frame is outlined and labelled with its shape and size */
 /* ============================================================== */
 
-html[data-look='fullbleed'] img[data-photo] {
-	object-fit: cover;
-	padding: 0;
-}
-
-html[data-look='fullbleed'] [data-frame-size] {
+html[data-look='frames'] [data-frame-size] {
 	outline: 2px dashed oklch(0.62 0.19 35);
 	outline-offset: -2px;
 }
 
-html[data-look='fullbleed'] [data-frame-size]::after {
+html[data-look='frames'] [data-frame-size]::after {
 	content: attr(data-frame-size);
 	position: absolute;
 	left: 8px;
@@ -201,7 +196,7 @@ html[data-look='fullbleed'] [data-frame-size]::after {
 	pointer-events: none;
 }
 
-html[data-look='fullbleed'] [data-hero] [data-frame-size]::after {
+html[data-look='frames'] [data-hero] [data-frame-size]::after {
 	left: auto;
 	bottom: auto;
 	right: 12px;

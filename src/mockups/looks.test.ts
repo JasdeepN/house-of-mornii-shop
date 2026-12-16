@@ -7,7 +7,7 @@ describe('mockup looks', () => {
   it('maps /v1–/v3 to the three looks', () => {
     expect(lookForVersion('v1')).toBe('peacock')
     expect(lookForVersion('v2')).toBe('clarity')
-    expect(lookForVersion('v3')).toBe('fullbleed')
+    expect(lookForVersion('v3')).toBe('frames')
     expect(lookForVersion('v4')).toBeNull()
   })
 

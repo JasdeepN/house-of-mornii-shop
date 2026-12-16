@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { LOOKS, frameLabel, onLookChange, readLook, writeLook, type LookId } from './looks'
 import './looks.css'
 
-/** Labels every photo frame with its shape and size while the "Full photos" look is on. */
+/** Labels every photo frame with its shape and size while the "Photo sizes" look is on. */
 function useFrameLabels(on: boolean) {
   useEffect(() => {
     if (!on) return
@@ -50,7 +50,7 @@ export function MockupBar() {
     if (look) root.dataset.look = look
     else delete root.dataset.look
   }, [look])
-  useFrameLabels(look === 'fullbleed')
+  useFrameLabels(look === 'frames')
 
   const onChecker = pathname.startsWith('/tools/photo-check')
   if (!look && !onChecker) return null

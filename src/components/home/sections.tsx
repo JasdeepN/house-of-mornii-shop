@@ -40,8 +40,8 @@ export function TrustStrip() {
   )
 }
 
-/** A product photo on its square panel, or an empty panel while the catalog loads. */
-function PanelPhoto({ product, className, fit = 'contain' }: { product?: ProductSummary; className?: string; fit?: 'contain' | 'cover' }) {
+/** A product photo filling its panel, or an empty panel while the catalog loads. */
+function PanelPhoto({ product, className }: { product?: ProductSummary; className?: string }) {
   const image = product?.featuredImage
   return (
     <div className={cn('relative overflow-hidden bg-muted', className)}>
@@ -51,7 +51,7 @@ function PanelPhoto({ product, className, fit = 'contain' }: { product?: Product
           alt=""
           loading="lazy"
           data-photo=""
-          className={cn('absolute inset-0 h-full w-full', fit === 'cover' ? 'object-cover' : 'object-contain p-[10%]')}
+          className="absolute inset-0 h-full w-full object-cover"
         />
       )}
     </div>
