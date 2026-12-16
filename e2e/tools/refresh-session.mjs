@@ -89,7 +89,8 @@ try {
     await boxes.first().fill(code)
     await boxes.first().press('Enter')
   }
-  await page.waitForURL((url) => url.origin === BASE, { timeout: 60_000 })
+  // Shopify may show a bot check after the code; a headed run leaves time to pass it by hand.
+  await page.waitForURL((url) => url.origin === BASE, { timeout: HEADED ? 5 * 60_000 : 60_000 })
 
   const session = await page.evaluate(async () => (await fetch('/api/customer/session', { credentials: 'same-origin' })).status)
   if (session !== 200) throw new Error(`Signed in at Shopify, but ${BASE} reports no session (status ${session}). Start again.`)
