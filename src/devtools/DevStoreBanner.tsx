@@ -115,6 +115,7 @@ const control =
  */
 export function DevStoreBanner() {
   const [on, setOn] = useState(readOn)
+  const [listOpen, setListOpen] = useState(true)
   const ref = useRef<HTMLElement>(null)
   const { problems, boxes } = useHighlights(on)
 
@@ -153,9 +154,10 @@ export function DevStoreBanner() {
         aria-label="Dev store"
         className="dev-store-banner sticky top-0 z-[60]"
       >
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1 lg:px-16">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-x-4 gap-y-1 px-4 py-1 lg:px-16">
           <p className="text-sm">
-            <strong className="font-bold">Dev store.</strong> This is the test site, not the live shop.
+            <strong className="font-bold">Dev store.</strong>
+            <span className="hidden sm:inline"> This is the test site, not the live shop.</span>
           </p>
           <button type="button" aria-pressed={on} onClick={toggle} className={cn(control, 'dev-store-button')}>
             {on ? `Hide problems (${problems.length})` : 'Highlight problems'}
@@ -177,11 +179,21 @@ export function DevStoreBanner() {
               <h2 className="text-sm font-bold">
                 {problems.length ? `${problems.length} to fix on this page` : 'Nothing to fix on this page'}
               </h2>
-              <button type="button" onClick={toggle} className={cn(control, 'px-3 font-normal hover:bg-muted')}>
-                Close
-              </button>
+              <div className="flex">
+                <button
+                  type="button"
+                  aria-expanded={listOpen}
+                  onClick={() => setListOpen(!listOpen)}
+                  className={cn(control, 'px-3 font-normal hover:bg-muted')}
+                >
+                  {listOpen ? 'Hide list' : 'Show list'}
+                </button>
+                <button type="button" onClick={toggle} className={cn(control, 'px-3 font-normal hover:bg-muted')}>
+                  Close
+                </button>
+              </div>
             </div>
-            <ol className="dev-panel-list">
+            <ol className="dev-panel-list" hidden={!listOpen}>
               {problems.map((p) => (
                 <li key={p.n}>
                   <button type="button" onClick={() => show(p)} disabled={!p.el} className="dev-panel-item">
@@ -198,7 +210,7 @@ export function DevStoreBanner() {
                 </li>
               ))}
             </ol>
-            <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+            <p hidden={!listOpen} className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
               Red: missing or wrong in Shopify. Amber: sample words that the site shows until real details exist.
             </p>
           </aside>

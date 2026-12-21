@@ -79,6 +79,12 @@ describe('DevStoreBanner', () => {
     expect(screen.getByRole('button', { name: 'Hide problems (2)' })).toHaveAttribute('aria-pressed', 'true')
     expect(localStorage.getItem(HIGHLIGHT_KEY)).toBe('1')
 
+    await userEvent.click(within(panel).getByRole('button', { name: 'Hide list' }))
+    expect(within(panel).queryByRole('listitem')).not.toBeInTheDocument()
+    expect(document.getElementById('free-card')).toHaveAttribute('data-dev-problem', 'wrong')
+    await userEvent.click(within(panel).getByRole('button', { name: 'Show list' }))
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(2)
+
     await userEvent.click(within(panel).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('complementary', { name: 'Problems on this page' })).not.toBeInTheDocument()
     expect(document.querySelector('[data-dev-problem]')).toBeNull()

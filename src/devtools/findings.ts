@@ -101,6 +101,15 @@ export interface PageFinding extends Finding {
   el: Element
 }
 
+/** An element's words with a space between separate pieces of text, so "Reception" and "Sangeet" don't run together. */
+function words(el: Element): string {
+  const doc = el.ownerDocument
+  const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const parts: string[] = []
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) parts.push(n.textContent ?? '')
+  return parts.join(' ')
+}
+
 const PLACEHOLDER = /\b(lorem ipsum|placeholder|todo|tbd|coming soon)\b/i
 
 /** Words that are only for show (Sample tags), photos that didn't load, links to nowhere and placeholder text. */
@@ -110,7 +119,7 @@ export function pageFindings(root: ParentNode, skip: (el: Element) => boolean = 
   for (const tag of root.querySelectorAll('span')) {
     if (skip(tag) || tag.textContent?.trim() !== 'Sample' || !String(tag.getAttribute('class') ?? '').includes('rounded-full')) continue
     const box = tag.parentElement ?? tag
-    const context = (box.textContent ?? '').replace(/\bSample\b/, '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    const context = words(box).replace(/\bSample\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
     out.push({ kind: 'sample', el: box, text: context ? `For show only, not real data: "${context}"` : 'For show only, not real data' })
   }
 

@@ -86,6 +86,7 @@ describe('pageFindings', () => {
       <section><h2 id="occasion">Shop by occasion <span class="rounded-full border">Sample</span></h2></section>
       <p>Only 2 available <span class="rounded-full">Sample</span></p>
       <span class="badge">Sample</span>
+      <div><span>Reception</span><span>Sangeet</span><span class="rounded-full">Sample</span></div>
       <a href="#">Size guide</a>
       <p id="lorem">Lorem ipsum dolor sit amet</p>
       <div id="dev"><a href="#">Skip me</a></div>`
@@ -93,6 +94,7 @@ describe('pageFindings', () => {
     expect(fs.map((f) => [f.kind, f.text, f.el.tagName.toLowerCase()])).toEqual([
       ['sample', 'For show only, not real data: "Shop by occasion"', 'h2'],
       ['sample', 'For show only, not real data: "Only 2 available"', 'p'],
+      ['sample', 'For show only, not real data: "Reception Sangeet"', 'div'],
       ['wrong', 'Link goes nowhere: "Size guide"', 'a'],
       ['wrong', 'Placeholder text: "Lorem ipsum dolor sit amet"', 'p'],
     ])

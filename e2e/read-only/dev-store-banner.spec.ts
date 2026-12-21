@@ -15,10 +15,15 @@ test.describe('dev store banner', () => {
 
     await expect(banner).toBeVisible()
     await expect(banner).toContainText('Dev store.')
-    await page.evaluate(() => window.scrollTo(0, 2000))
-    const [bannerBox, headerBox] = await Promise.all([banner.boundingBox(), page.getByRole('banner').boundingBox()])
-    expect(Math.round(bannerBox!.y)).toBe(0)
-    expect(Math.abs(headerBox!.y - bannerBox!.height)).toBeLessThanOrEqual(1)
+    // Scroll well past the logo row (instantly: the page scrolls smoothly otherwise). The banner stays at the
+    // top and the header's teal bar sticks right under it.
+    await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+    const bannerBox = (await banner.boundingBox())!
+    expect(Math.round(bannerBox.y)).toBe(0)
+    await expect
+      .poll(async () => Math.abs(Math.round((await page.getByRole('banner').boundingBox())!.y - bannerBox.height)))
+      .toBeLessThanOrEqual(1)
   })
 
   test('on dev, the highlight button lists problems beside the outlines and turns off again', async ({ page }) => {
