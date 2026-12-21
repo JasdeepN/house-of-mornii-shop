@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { PRODUCT_SORTS, viewListing, type ListingFilters, type ProductSort, type ProductSummary } from '@/lib/shopify'
 import { ProductGrid } from '@/components/ProductGrid'
+import { ProductGridSkeleton } from '@/components/LoadingSkeletons'
 import { PageShell } from '@/components/layout/PageShell'
 import { primaryButtonClass } from '@/components/layout/styles'
 import type { BreadcrumbItem } from '@/components/PageBreadcrumb'
@@ -152,9 +153,7 @@ export function ProductListingLayout({
           </div>
 
           {isLoading ? (
-            <p role="status" className="py-20 text-center text-muted-foreground">
-              Loading products...
-            </p>
+            <ProductGridSkeleton />
           ) : error ? (
             <div className="py-12 text-center text-muted-foreground">{error}</div>
           ) : (

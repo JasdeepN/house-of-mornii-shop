@@ -95,7 +95,7 @@ Building blocks, so a page never sets its own spacing or type sizes:
 
 Rules that go with it: sentence case everywhere in page content (the teal nav bar keeps the stakeholder's small capitals), titles in `font-heading`, no gold text outside `bar-teal`, and words without store data carry a `SampleTag`.
 
-The home page sections are in `src/components/home/`, the product page pieces in `src/components/product/ProductDetails.tsx`. Sample-only parts still need store data before they can be real: occasion and collection grouping in Shopify, Product metafields for set contents, measurements, styling notes, care, outfit colours and a chosen pairing (#31), a stock count, a confirmed dispatch time (no shipping claims until then), and photo upload on the styling form.
+The home page sections are in `src/components/home/`, the product page pieces in `src/components/product/ProductDetails.tsx`. Sample-only parts still need store data before they can be real: occasion and collection grouping in Shopify, Product metafields for set contents, measurements, styling notes, care (base metal, plating, stones, weight and clasp type already exist, `src/lib/shopify/product-fields.ts`), outfit colours and a chosen pairing (#31), a stock count, a confirmed dispatch time (no shipping claims until then), and photo upload on the styling form.
 
 ## Tailwind CSS 4 Setup
 

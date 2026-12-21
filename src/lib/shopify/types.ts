@@ -54,6 +54,8 @@ export interface ShopifyProduct {
   collections?: { edges: { node: { handle: string; title: string } }[] }
   productType?: string
   compareAtPriceRange?: { minVariantPrice: ShopifyMoney }
+  /** Product detail metafields (./product-fields); only the Product page query asks for them. */
+  details?: ({ key: string; value: string; type: string } | null)[] | null
 }
 
 export interface ShopifyCollection {

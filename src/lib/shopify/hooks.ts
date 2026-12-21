@@ -20,6 +20,7 @@ import {
   PRODUCTS_QUERY,
 } from './queries'
 import type { ShopifyCollection, ShopifyProduct } from './types'
+import { isHiddenCollection, isHiddenProduct } from './hidden'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 const TWO_MINUTES = 2 * 60 * 1000
@@ -36,7 +37,7 @@ export function useCollections(): UseQueryResult<CollectionSummary[], Error> {
     queryKey: ['collections'],
     queryFn: async () => {
       const data = await shopifyFetch<{ collections: { edges: { node: ShopifyCollection }[] } }>(COLLECTIONS_QUERY)
-      return data.collections.edges.map((e) => toCollectionSummary(e.node))
+      return data.collections.edges.map((e) => toCollectionSummary(e.node)).filter((c) => !isHiddenCollection(c))
     },
     staleTime: FIVE_MINUTES,
   })
@@ -102,7 +103,9 @@ interface ListingPage {
 function toPage(collection: CollectionSummary | null, connection: Connection | null): ListingPage {
   return {
     collection,
-    products: connection ? connection.edges.map((e) => toProductSummary(e.node)) : [],
+    products: connection
+      ? connection.edges.map((e) => toProductSummary(e.node)).filter((p) => !isHiddenProduct(p))
+      : [],
     hasNextPage: connection?.pageInfo.hasNextPage ?? false,
     endCursor: connection?.pageInfo.endCursor ?? null,
   }
@@ -126,7 +129,8 @@ export function useProductListing(options: ProductListingOptions = {}): ProductL
           ...shopifySortFor(sort, 'collection'),
           after: pageParam,
         })
-        const c = data.collection
+        // A hidden test Collection reads as not found, as if it did not exist.
+        const c = data.collection && !isHiddenCollection(data.collection) ? data.collection : null
         return toPage(c ? toCollectionSummary(c) : null, c ? c.products : null)
       }
       const data = await shopifyFetch<{ products: Connection }>(PRODUCTS_QUERY, {

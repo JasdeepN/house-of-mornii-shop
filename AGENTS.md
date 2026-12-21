@@ -15,7 +15,7 @@ React 19, TypeScript, Vite 7, React Router 7, TanStack Query, Tailwind CSS 4, Fr
 ## Architecture
 
 - Providers (`src/main.tsx`): `ErrorBoundary` > `QueryClientProvider` > `CartProvider` > `App`.
-- Routes (`src/App.tsx`): all pages lazy-loaded; `AnimatePresence` transitions; page views tracked in `AnimatedRoutes` via `src/lib/analytics.ts`.
+- Routes (`src/App.tsx`): Shopper pages are in the main bundle (a lazy page showed a blank Loading page first); account pages are lazy-loaded; `AnimatePresence` transitions; page views tracked in `AnimatedRoutes` via `src/lib/analytics.ts`.
 - Cart: `src/context/CartContext.tsx`, synced through Storefront API mutations.
 - Storefront hosting: Workers static assets, one Worker per environment, deployed by `.github/workflows/deploy-site.yml`. `dev-hom` (`wrangler.site.dev.jsonc`, branch `dev`) serves `dev.houseofmornii.com`; `prod-hom` (`wrangler.site.production.jsonc`, branch `main`) serves `houseofmornii.com`. Store credentials are secrets on the GitHub environments `dev` and `production`, each locked to its own branch. Until launch, `prod-hom` serves the coming-soon page (`coming-soon/`, `wrangler.site.coming-soon.jsonc`); any "Deploy site" run on `main` replaces it (`docs/agents/handoff.md`).
 - Workers (secrets via `wrangler secret put`, never committed):
@@ -30,6 +30,8 @@ React 19, TypeScript, Vite 7, React Router 7, TanStack Query, Tailwind CSS 4, Fr
 - Import from the `@/lib/shopify` barrel (`index.ts`), never from subpaths.
 - Live credentials `VITE_SHOPIFY_STORE_DOMAIN` and `VITE_SHOPIFY_STOREFRONT_TOKEN` are required in every environment; `client.ts` throws at module load when they are missing or placeholders (`your-store.myshopify.com`, `CHANGE_ME`). No demo fallback exists.
 - Catalog (Products, Variants, Collections): pages take domain shapes (`ProductSummary`, `Product`, `Variant`, `CollectionSummary`, `DisplayPrice`) and hooks (`useProductListing`, `useProduct`, `useCollections`, `useRelatedProducts`) from the barrel; raw `edges`/`priceRange` and `shopifyFetch` for catalog data stay inside `src/lib/shopify`.
+- Test items: the hom-e2e test Products and the `frontpage` and `test…` Collections stay in the dev store but are hidden from every listing, search and Collection list (`hidden.ts`); a Product page still opens by address. The e2e suite turns `hom-show-test-items` on in `playwright.config.ts`.
+- Product detail fields (base metal, plating, stones, weight, clasp type) are Product metafields listed in `product-fields.ts`. The dev deploy creates them in the dev store (`scripts/ensure-product-fields.ts`); the product page shows only filled-in ones. Production needs the same script run against it before launch.
 - Price display, sort keys (`PRODUCT_SORTS`, `parseProductSort`; Shop URL `?sort=`) and variant picking live in `catalog.ts`.
 - Colours: picking an option moves `ProductGallery` to that Variant's photo (`activeImageUrl`, over `productPhotos(product)`); option values show the swatch set in Shopify (`OptionSwatch` from `optionValues.swatch`, drawn by `SwatchDot`). The store assigns each Variant its photo. Catalog reads use the Storefront API only (`docs/adr/0003`).
 - Optional env: `VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`, `VITE_SITE_NAME`, `VITE_SITE_URL`, `VITE_SITE_DESCRIPTION`, `VITE_NEWSLETTER_ENABLED` (off until v1.1; the footer form is hidden), `VITE_CONTACT_EMAIL` (`contact@houseofmornii.com`), `VITE_TURNSTILE_SITE_KEY` (the enquiry forms render only when it is set).

@@ -127,6 +127,18 @@ jobs:
           done
           echo "::warning::The enquiry Worker did not answer within 5 minutes; the enquiry journey may fail"
 
+      # Dev only: the Product detail fields (base metal, plating, stones, weight, clasp type) the partner
+      # fills in on each Product in Shopify Admin. Idempotent. A failure here doesn't stop the deploy.
+      - name: Add the Product detail fields to the dev store
+        if: github.ref_name == 'dev'
+        continue-on-error: true
+        run: npx tsx scripts/ensure-product-fields.ts
+        env:
+          E2E_BASE_URL: https://dev.houseofmornii.com
+          E2E_SHOPIFY_STORE_DOMAIN: ${{ secrets.VITE_SHOPIFY_STORE_DOMAIN }}
+          E2E_SHOPIFY_CLIENT_ID: ${{ secrets.E2E_SHOPIFY_CLIENT_ID }}
+          E2E_SHOPIFY_CLIENT_SECRET: ${{ secrets.E2E_SHOPIFY_CLIENT_SECRET }}
+
       - name: Run end-to-end tests
         if: github.ref_name == 'dev'
         run: npm run test:e2e

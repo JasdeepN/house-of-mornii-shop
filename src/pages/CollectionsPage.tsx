@@ -2,6 +2,7 @@ import { useCollections } from '@/lib/shopify'
 import { useSEO } from '@/hooks/useSEO'
 import { CollectionCard } from '@/components/CollectionCard'
 import { PageShell } from '@/components/layout/PageShell'
+import { ProductGridSkeleton } from '@/components/LoadingSkeletons'
 
 export function CollectionsPage() {
   const { data: collections, isLoading, error } = useCollections()
@@ -19,9 +20,7 @@ export function CollectionsPage() {
       lead="Named, curated collections of heritage-inspired jewellery, each with its own look."
     >
       {isLoading && (
-        <p role="status" className="py-20 text-center text-muted-foreground">
-          Loading collections...
-        </p>
+        <ProductGridSkeleton label="Loading collections" />
       )}
 
       {error && <p className="py-20 text-center text-muted-foreground">Unable to load collections. Please try again later.</p>}

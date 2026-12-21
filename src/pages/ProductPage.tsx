@@ -4,6 +4,7 @@ import { useProduct, defaultVariant, productPhotos } from '@/lib/shopify'
 import type { Variant } from '@/lib/shopify'
 import { useErrorHandler } from '@/lib/errorHandler'
 import { ProductGallery } from '@/components/ProductGallery'
+import { ProductPageSkeleton } from '@/components/LoadingSkeletons'
 import { useSEO } from '@/hooks/useSEO'
 import { trackViewItem } from '@/lib/analytics'
 import { JsonLd, productSchema } from '@/components/JsonLd'
@@ -85,7 +86,7 @@ export function ProductPage() {
   }, [product?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isLoading) {
-    return <div className="min-h-[70vh]" role="status" aria-busy="true" aria-label="Loading the piece" />
+    return <ProductPageSkeleton />
   }
 
   if (errorDisplay) {

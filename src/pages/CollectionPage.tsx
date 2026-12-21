@@ -1,6 +1,7 @@
 import { useMemo, useCallback, useEffect } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { PageShell } from '@/components/layout/PageShell'
+import { ProductGridSkeleton } from '@/components/LoadingSkeletons'
 import { primaryButtonClass, secondaryButtonClass } from '@/components/layout/styles'
 import { ProductListingLayout } from '@/components/ProductListingLayout'
 import {
@@ -55,9 +56,7 @@ export function CollectionPage() {
   if (listing.isLoading) {
     return (
       <PageShell title="Collection" hideTitle breadcrumb={[{ label: 'Collections', to: '/collections' }]}>
-        <p role="status" className="py-20 text-center text-muted-foreground">
-          Loading collection...
-        </p>
+        <ProductGridSkeleton label="Loading the collection" />
       </PageShell>
     )
   }

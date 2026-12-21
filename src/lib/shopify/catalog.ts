@@ -2,6 +2,8 @@
 // Raw Storefront API shapes (./types) stay inside src/lib/shopify; the hooks in ./hooks map them through here.
 
 import { formatMoney } from './types'
+import { isHiddenCollection } from './hidden'
+import { toProductSpecs, type ProductSpec } from './product-fields'
 import type {
   ShopifyCollection,
   ShopifyImage,
@@ -70,8 +72,10 @@ export interface Product extends ProductSummary {
   /** `swatches` holds only the values that have one; it is absent or empty when none do. */
   options: { name: string; values: string[]; swatches?: Record<string, OptionSwatch> }[]
   variants: Variant[]
-  /** The first Collection the Product belongs to, or null. */
+  /** The first Collection the Product belongs to (test Collections skipped), or null. */
   primaryCollection: { handle: string; title: string } | null
+  /** Product detail fields the store has a value for (base metal, plating, stones, weight, clasp type), in that order. */
+  specs: ProductSpec[]
 }
 
 export interface CollectionSummary {
@@ -284,13 +288,14 @@ export function toProductSummary(raw: ShopifyProduct): ProductSummary {
 }
 
 export function toProduct(raw: ShopifyProduct): Product {
-  const collection = raw.collections?.edges[0]?.node
+  const collection = raw.collections?.edges.map((e) => e.node).find((c) => !isHiddenCollection(c))
   return {
     ...toProductSummary(raw),
     descriptionHtml: raw.descriptionHtml ?? '',
     options: raw.options.map(({ name, values, optionValues }) => ({ name, values, swatches: toSwatches(optionValues) })),
     variants: raw.variants.edges.map((e) => toVariant(e.node as ShopifyProductVariant)),
     primaryCollection: collection ? { handle: collection.handle, title: collection.title } : null,
+    specs: toProductSpecs(raw.details),
   }
 }
 

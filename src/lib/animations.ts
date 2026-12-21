@@ -42,7 +42,8 @@ export const staggerItem = {
 export const pageTransition = {
   initial: { opacity: 0, y: 16 },
   animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -8 },
+  // A quick exit: the next page waits for it (AnimatePresence mode="wait"), so a long one feels like loading.
+  exit: { opacity: 0, y: -8, transition: { duration: 0.15 } },
 }
 
 export const pageTransitionConfig = {

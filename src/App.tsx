@@ -14,17 +14,19 @@ import { CustomerSessionProvider } from '@/lib/customer'
 import { SignInDialogProvider } from '@/context/SignInDialogContext'
 import { CartProvider } from '@/context/CartContext'
 
-// Route-level code splitting — each page loads on demand
-const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })))
-const ShopPage = lazy(() => import('@/pages/ShopPage').then((m) => ({ default: m.ShopPage })))
-const CollectionsPage = lazy(() => import('@/pages/CollectionsPage').then((m) => ({ default: m.CollectionsPage })))
-const CollectionPage = lazy(() => import('@/pages/CollectionPage').then((m) => ({ default: m.CollectionPage })))
-const ProductPage = lazy(() => import('@/pages/ProductPage').then((m) => ({ default: m.ProductPage })))
-const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
-const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })))
-const PolicyPage = lazy(() => import('@/pages/PolicyPage').then((m) => ({ default: m.PolicyPage })))
-const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
-const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m.CartPage })))
+// Shopper pages ship in the main bundle, so moving between them never waits on a download
+// (a lazy page showed a blank "Loading" page first). Account pages, which few Shoppers open, load on demand.
+import { HomePage } from '@/pages/HomePage'
+import { ShopPage } from '@/pages/ShopPage'
+import { CollectionsPage } from '@/pages/CollectionsPage'
+import { CollectionPage } from '@/pages/CollectionPage'
+import { ProductPage } from '@/pages/ProductPage'
+import { AboutPage } from '@/pages/AboutPage'
+import { ContactPage } from '@/pages/ContactPage'
+import { PolicyPage } from '@/pages/PolicyPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { CartPage } from '@/pages/CartPage'
+
 // Internal diagnostics: only bundled into dev builds, never routed in production.
 const HealthPage = import.meta.env.DEV
   ? lazy(() => import('@/pages/HealthPage').then((m) => ({ default: m.HealthPage })))

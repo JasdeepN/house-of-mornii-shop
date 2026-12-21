@@ -16,6 +16,15 @@ const phone = {
   hasTouch: true,
 }
 
+const baseURL = process.env.E2E_BASE_URL || 'https://dev.houseofmornii.com'
+
+// Shoppers never see the hom-e2e test Products or test Collections in listings
+// (src/lib/shopify/hidden.ts). The journeys use them, so every test starts with the switch on.
+const showTestItems = {
+  cookies: [],
+  origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'hom-show-test-items', value: '1' }] }],
+}
+
 export default defineConfig({
   forbidOnly: !!process.env.CI,
   fullyParallel: false,
@@ -28,7 +37,8 @@ export default defineConfig({
   globalSetup: './e2e/support/global-setup.ts',
 
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'https://dev.houseofmornii.com',
+    baseURL,
+    storageState: showTestItems,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

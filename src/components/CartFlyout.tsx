@@ -174,7 +174,8 @@ export function CartFlyout() {
         data-testid="cart-flyout"
         data-text="clear"
         side="right"
-        className="flex flex-col w-full sm:max-w-[420px] p-0 bg-background border-l border-border"
+        // Slides in over 300ms (the sheet's default 500ms left it part-way off the screen for half a second).
+        className="flex flex-col w-full sm:max-w-[420px] p-0 bg-background border-l border-border data-[state=open]:duration-300"
         onOpenAutoFocus={(e) => {
           // Open on the dialog, not on the first control (Decrease quantity)
           e.preventDefault()
@@ -216,7 +217,12 @@ export function CartFlyout() {
         ) : (
           <>
             {/* Line items */}
-            <ScrollArea className="flex-1 px-6" role="list" aria-label="Bag items">
+            {/* Radix lays the scroll area out as a table, which a long name could widen past the panel; keep it a block. */}
+            <ScrollArea
+              className="flex-1 px-6 [&_[data-radix-scroll-area-viewport]>div]:!block"
+              role="list"
+              aria-label="Bag items"
+            >
               {lines.map((line) => (
                 <FlyoutLineItem
                   key={line.id}

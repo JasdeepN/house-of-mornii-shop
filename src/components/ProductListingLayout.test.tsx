@@ -96,8 +96,8 @@ describe('ProductListingLayout', () => {
   it('shows a loading state, then nothing else', () => {
     renderLayout({ isLoading: true, products: [] })
 
-    expect(screen.getByText('Loading products...')).toBeInTheDocument()
-    expect(screen.queryByText(/products$/)).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading products')
+    expect(screen.queryByText(/^\d+ products$/)).not.toBeInTheDocument()
   })
 
   it('shows the error in place of the results', () => {

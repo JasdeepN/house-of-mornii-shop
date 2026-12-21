@@ -214,8 +214,9 @@ export function Price({ product, variant, className }: { product: Product; varia
 }
 
 export function Details({ product }: { product: Product }) {
-  // Set includes, Measurements, Styling and Care (#31) need Product metafields that the store doesn't have yet,
-  // so their words are the stakeholder's sample text from the Bagh Choker Set and carry a Sample tag.
+  // Base metal, plating, stones, weight and clasp type come from Product metafields (product-fields.ts) and show
+  // only when filled in. Set includes, Measurements, Styling and Care (#31) have no fields yet, so their words are
+  // the stakeholder's sample text from the Bagh Choker Set and carry a Sample tag.
   return (
     <Accordion type="single" collapsible defaultValue="included">
       <AccordionItem value="included">
@@ -231,6 +232,16 @@ export function Details({ product }: { product: Product }) {
       <AccordionItem value="details">
         <AccordionTrigger className="min-h-11 text-base">Details and measurements</AccordionTrigger>
         <AccordionContent>
+          {product.specs.length > 0 && (
+            <dl data-testid="product-specs" className="mb-4 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
+              {product.specs.map((spec) => (
+                <div key={spec.key} className="contents">
+                  <dt className="text-muted-foreground">{spec.label}</dt>
+                  <dd className="m-0 [overflow-wrap:anywhere]">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {product.descriptionHtml && (
             <div
               className="prose prose-sm max-w-none [overflow-wrap:anywhere]"

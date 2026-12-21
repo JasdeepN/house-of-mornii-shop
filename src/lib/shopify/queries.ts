@@ -1,5 +1,7 @@
 // GraphQL query/mutation strings for Shopify Storefront API
 
+import { PRODUCT_FIELDS_SELECTION } from './product-fields'
+
 // ─── Shared Fragments ────────────────────────────────────────────────────────
 
 const IMAGE_FRAGMENT = `
@@ -182,7 +184,8 @@ export const PRODUCT_BY_HANDLE_QUERY = `
       vendor
       productType
       compareAtPriceRange { minVariantPrice { amount currencyCode } }
-      collections(first: 1) {
+      ${PRODUCT_FIELDS_SELECTION}
+      collections(first: 5) {
         edges {
           node {
             handle

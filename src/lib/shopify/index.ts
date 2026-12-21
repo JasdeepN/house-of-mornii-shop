@@ -8,6 +8,7 @@ export {
   type ProductListing,
   type ProductListingOptions,
 } from './hooks'
+export { PRODUCT_FIELDS, type ProductSpec } from './product-fields'
 export { usePolicy, type Policy, type PolicyKind } from './policies'
 export { useShopBrand, type BrandImage, type ShopBrand } from './brand'
 export {
