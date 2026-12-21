@@ -3,11 +3,12 @@ import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Plus } from '@phosphor-icons/react'
 import type { ProductSummary } from '@/lib/shopify'
-import { formatMoney, formatDisplayPrice } from '@/lib/shopify'
+import { formatDisplayPrice } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { trackAddToCart } from '@/lib/analytics'
 import { luxuryEase, viewportOnce } from '@/lib/animations'
 import { QuickAddDialog } from '@/components/QuickAddDialog'
+import { PriceTag } from '@/components/PriceTag'
 
 interface ProductCardProps {
   product: ProductSummary
@@ -134,12 +135,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
             </Link>
           </h3>
           <p className="mt-2 font-bold">
-            <span>{formatDisplayPrice(price)}</span>
-            {price.compareAt && (
-              <s className="ml-[0.45em] font-normal text-muted-foreground line-through" aria-label={`was ${formatMoney(price.compareAt)}`}>
-                {formatMoney(price.compareAt)}
-              </s>
-            )}
+            <PriceTag price={formatDisplayPrice(price)} was={price.compareAt} />
           </p>
         </div>
       </div>

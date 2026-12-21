@@ -11,6 +11,7 @@ import { useCustomerSession } from '@/lib/customer'
 import { PageShell } from '@/components/layout/PageShell'
 import { primaryButtonClass, textLinkClass } from '@/components/layout/styles'
 import { cn } from '@/lib/utils'
+import { LinePrice } from '@/components/LinePrice'
 
 function CartLineItem({ line }: { line: ShopifyCartLine }) {
   const { updateLineItem, removeLineItem, isLoading } = useCart()
@@ -82,9 +83,7 @@ function CartLineItem({ line }: { line: ShopifyCartLine }) {
 
           {/* Price + Remove */}
           <div className="flex items-center gap-3">
-            <span className="font-bold text-foreground">
-              {formatMoney(line.cost.totalAmount)}
-            </span>
+            <LinePrice line={line} />
             <button
               onClick={() => removeLineItem(line.id)}
               disabled={isLoading}

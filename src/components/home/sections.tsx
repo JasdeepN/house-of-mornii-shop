@@ -4,8 +4,9 @@
  * "Sample" tag, so it is clear what is real (prices, photos, the Bag) and what is for show.
  */
 import { Link } from 'react-router-dom'
-import { formatDisplayPrice, type ProductSummary } from '@/lib/shopify'
-import { COLLECTIONS, pickCollectionPieces } from './collections'
+import { formatDisplayPrice, useCollections, type ProductSummary } from '@/lib/shopify'
+import { COLLECTIONS, findNamedCollection, pickCollectionPieces } from './collections'
+import { PriceTag } from '@/components/PriceTag'
 import { cn } from '@/lib/utils'
 import { Container, Eyebrow, SampleTag } from '@/components/layout/PageShell'
 
@@ -99,9 +100,13 @@ export function OccasionDoors({ products }: { products: ProductSummary[] }) {
   )
 }
 
-/** Three named collections. The names are the stakeholder's; each shows a real piece and price from the catalog. */
+/**
+ * Three named collections. The names are the stakeholder's; each shows a real piece and price from the catalog,
+ * and its link opens the store's Collection of that name, or the piece when the store has no such Collection.
+ */
 export function NamedCollections({ products }: { products: ProductSummary[] }) {
   const pieces = pickCollectionPieces(products)
+  const collections = useCollections().data ?? []
   return (
     <section aria-labelledby="home-collections" className="bg-card">
       <Container className="py-16 md:py-20">
@@ -119,6 +124,12 @@ export function NamedCollections({ products }: { products: ProductSummary[] }) {
         <ul className="grid gap-6 md:grid-cols-3">
           {COLLECTIONS.map((c, i) => {
             const piece = pieces[i]
+            const collection = findNamedCollection(c.name, collections)
+            const link = collection
+              ? { to: `/collections/${collection.handle}`, label: `View the ${c.name} collection` }
+              : piece
+                ? { to: `/products/${piece.handle}`, label: 'View the piece' }
+                : { to: '/shop', label: 'Shop all pieces' }
             return (
               <li key={c.name} className="flex flex-col border border-border bg-background">
                 <PanelPhoto product={piece} className="aspect-[4/5]" />
@@ -128,12 +139,16 @@ export function NamedCollections({ products }: { products: ProductSummary[] }) {
                   </Eyebrow>
                   <h3 className="mt-2 font-heading text-2xl [overflow-wrap:anywhere]">{piece?.title ?? `${c.name} collection`}</h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{c.text}</p>
-                  {piece && <p className="mt-3 font-bold">{formatDisplayPrice(piece.price)}</p>}
+                  {piece && (
+                    <p className="mt-3 font-bold">
+                      <PriceTag price={formatDisplayPrice(piece.price)} was={piece.price.compareAt} />
+                    </p>
+                  )}
                   <Link
-                    to={piece ? `/products/${piece.handle}` : '/shop'}
+                    to={link.to}
                     className="mt-3 inline-flex min-h-11 items-center text-sm tracking-[0.12em] text-primary uppercase underline underline-offset-[5px]"
                   >
-                    View the {c.name} collection
+                    {link.label}
                   </Link>
                 </div>
               </li>

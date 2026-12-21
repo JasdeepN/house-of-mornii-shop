@@ -1,4 +1,4 @@
-import type { ProductSummary } from '@/lib/shopify'
+import type { CollectionSummary, ProductSummary } from '@/lib/shopify'
 
 export const COLLECTIONS = [
   { name: 'Noor', meaning: 'Light', text: 'Clear stones in warm gold-tone, for the quiet end of the celebration.' },
@@ -23,4 +23,10 @@ export function pickCollectionPieces(products: ProductSummary[]): (ProductSummar
     if (next) used.add(next.handle)
     return next
   })
+}
+
+/** The store's Collection with this name (title, ignoring case), so its card links to the real Collection page. */
+export function findNamedCollection(name: string, collections: CollectionSummary[]): CollectionSummary | undefined {
+  const wanted = name.trim().toLowerCase()
+  return collections.find((c) => c.title.trim().toLowerCase() === wanted)
 }

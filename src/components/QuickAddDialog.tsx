@@ -2,6 +2,7 @@ import { useProduct, formatMoney } from '@/lib/shopify'
 import type { ProductSummary, Variant } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { trackAddToCart } from '@/lib/analytics'
+import { PriceTag } from '@/components/PriceTag'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 interface QuickAddDialogProps {
@@ -56,10 +57,9 @@ export function QuickAddDialog({ product, open, onOpenChange }: QuickAddDialogPr
                   <span className="flex items-baseline gap-2 text-right">
                     {variant.availableForSale ? (
                       <>
-                        <span className="font-bold">{formatMoney(variant.price)}</span>
-                        {variant.compareAtPrice && (
-                          <span className="text-muted-foreground line-through">{formatMoney(variant.compareAtPrice)}</span>
-                        )}
+                        <span className="font-bold">
+                          <PriceTag price={formatMoney(variant.price)} was={variant.compareAtPrice} />
+                        </span>
                       </>
                     ) : (
                       <>

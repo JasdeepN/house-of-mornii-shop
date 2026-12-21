@@ -20,6 +20,7 @@ import { trackAddToCart } from '@/lib/analytics'
 import { sanitizeRichText } from '@/lib/sanitize-html'
 import { getEnquiryConfig } from '@/lib/siteConfig'
 import { SwatchDot } from '@/components/SwatchDot'
+import { PriceTag } from '@/components/PriceTag'
 import { EnquiryForm } from '@/components/EnquiryForm'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
 import { Eyebrow, SampleTag } from '@/components/layout/PageShell'
@@ -187,7 +188,9 @@ export function StickyAddBar({ product, variant, visible }: { product: Product; 
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-6 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-heading text-lg leading-tight">{product.title}</p>
-          <p className="text-sm font-bold">{formatMoney(variant.price)}</p>
+          <p className="text-sm font-bold">
+            <PriceTag price={formatMoney(variant.price)} was={variant.compareAtPrice} />
+          </p>
         </div>
         <button
           type="button"
@@ -205,10 +208,11 @@ export function StickyAddBar({ product, variant, visible }: { product: Product; 
 export function Price({ product, variant, className }: { product: Product; variant: Variant | null; className?: string }) {
   return (
     <p className={cn('text-[22px] font-bold', className)}>
-      {variant ? formatMoney(variant.price) : formatDisplayPrice(product.price)}
-      {variant?.compareAtPrice && (
-        <s className="ml-2 text-base font-normal text-muted-foreground">{formatMoney(variant.compareAtPrice)}</s>
-      )}
+      <PriceTag
+        price={variant ? formatMoney(variant.price) : formatDisplayPrice(product.price)}
+        was={variant ? variant.compareAtPrice : product.price.compareAt}
+        wasClassName="ml-2 text-base"
+      />
     </p>
   )
 }
@@ -406,7 +410,9 @@ export function Pairing({ product }: { product: Product }) {
           <div className="min-w-0">
             {pair.productType && <p className="text-sm text-muted-foreground">{pair.productType}</p>}
             <h3 className="mt-1 font-heading text-xl [overflow-wrap:anywhere]">{pair.title}</h3>
-            <p className="mt-1 font-bold">{formatDisplayPrice(pair.price)}</p>
+            <p className="mt-1 font-bold">
+              <PriceTag price={formatDisplayPrice(pair.price)} was={pair.price.compareAt} />
+            </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
               {pair.quickAdd.kind === 'add' && (
                 <button

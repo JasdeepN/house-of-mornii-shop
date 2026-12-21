@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Command } from 'cmdk'
 import { MagnifyingGlass, X } from '@phosphor-icons/react'
 import { useProductListing, formatDisplayPrice } from '@/lib/shopify'
+import { PriceTag } from '@/components/PriceTag'
 
 const SEARCH_PAGE_SIZE = 24
 const LOAD_MORE_THRESHOLD = 96
@@ -86,7 +87,7 @@ function SearchResults({ onSelect, searchQuery }: SearchResultsProps) {
           <div className="flex-1 min-w-0">
             <p className="text-sm tracking-wider truncate">{product.title}</p>
             <p className="text-xs tracking-wider text-muted-foreground">
-              {formatDisplayPrice(product.price)}
+              <PriceTag price={formatDisplayPrice(product.price)} was={product.price.compareAt} />
             </p>
           </div>
         </Command.Item>

@@ -14,6 +14,9 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useCallback, useRef, useEffect } from 'react'
 import { checkoutLink, isValidCheckoutUrl } from '@/lib/cart'
+import { primaryButtonClass, textLinkClass } from '@/components/layout/styles'
+import { cn } from '@/lib/utils'
+import { LinePrice } from '@/components/LinePrice'
 import { useCustomerSession } from '@/lib/customer'
 
 function FlyoutLineItem({
@@ -99,13 +102,13 @@ function FlyoutLineItem({
           <Link
             to={`/products/${variant.product.handle}`}
             onClick={onClose}
-            className="max-[768px]:py-3.5 text-xs tracking-widest hover:text-accent transition-colors line-clamp-1"
+            className="max-[768px]:py-3.5 font-heading text-lg leading-tight no-underline hover:underline line-clamp-1"
             aria-label={`View details for ${variant.product.title}`}
           >
             {variant.product.title}
           </Link>
           {variant.title !== 'Default Title' && (
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-sm text-muted-foreground mt-0.5">
               {variant.title}
             </p>
           )}
@@ -122,8 +125,8 @@ function FlyoutLineItem({
             >
               <Minus size={10} weight="bold" />
             </button>
-            <span 
-              className="text-xs tracking-widest w-5 text-center" 
+            <span
+              className="text-sm w-5 text-center"
               role="status"
               aria-live="polite"
             >
@@ -141,11 +144,7 @@ function FlyoutLineItem({
 
           {/* Price + Remove */}
           <div className="flex items-center gap-1">
-            <span
-              className="text-xs tracking-wider text-foreground"
-            >
-              {formatMoney(line.cost.totalAmount)}
-            </span>
+            <LinePrice line={line} className="text-sm" />
             <button
               onClick={() => removeLineItem(line.id)}
               disabled={isLoading}
@@ -184,12 +183,10 @@ export function CartFlyout() {
       >
         {/* Header */}
         <SheetHeader className="px-6 pt-6 pb-4 border-b">
-          <SheetTitle className="text-lg tracking-[0.15em] flex items-center gap-3">
+          <SheetTitle className="flex items-baseline gap-3 font-heading text-2xl font-normal">
             Your Bag
             {itemCount > 0 && (
-              <span
-                className="text-[11px] tracking-widest font-normal text-foreground"
-              >
+              <span className="font-body text-sm text-muted-foreground">
                 ({itemCount} {itemCount === 1 ? 'item' : 'items'})
               </span>
             )}
@@ -203,15 +200,15 @@ export function CartFlyout() {
           /* Empty state */
           <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6" role="status">
             <ShoppingBag size={40} weight="thin" className="text-muted-foreground" />
-            <p className="text-muted-foreground text-sm tracking-widest">
+            <p className="text-muted-foreground">
               Your bag is empty.
             </p>
             <Link
               to="/collections"
               onClick={() => setCartOpen(false)}
-              className="inline-flex min-h-11 items-center text-xs tracking-[0.2em] uppercase transition-colors hover:text-accent hover:underline underline-offset-4 text-muted-foreground"
+              className={textLinkClass}
             >
-              BROWSE COLLECTIONS →
+              Browse collections
             </Link>
           </div>
         ) : (
@@ -235,16 +232,14 @@ export function CartFlyout() {
             {/* Footer */}
             <SheetFooter className="px-6 pt-4 pb-6 border-t flex-col gap-3">
               {/* Subtotal */}
-              <div className="flex items-center justify-between w-full">
-                <span className="text-sm tracking-widest">SUBTOTAL</span>
-                <span
-                  className="text-sm tracking-wider font-semibold text-foreground"
-                >
+              <div className="flex items-center justify-between w-full text-lg">
+                <span>Subtotal</span>
+                <span className="font-bold text-foreground">
                   {formatMoney(cart.cost.subtotalAmount)}
                 </span>
               </div>
 
-              <p className="text-[11px] text-muted-foreground w-full">
+              <p className="text-sm text-muted-foreground w-full">
                 Taxes and shipping calculated at checkout.
               </p>
 
@@ -253,28 +248,26 @@ export function CartFlyout() {
                 <a
                   data-testid="checkout-button"
                   href={checkoutLink(cart.checkoutUrl, signedIn)}
-                  className={`block w-full min-h-11 text-center py-3.5 rounded-sm tracking-[0.2em] text-sm font-semibold transition-all duration-300 ${
-                    isLoading ? 'opacity-50 pointer-events-none' : 'hover:opacity-90'
-                  } bg-primary text-primary-foreground hover:bg-primary-hover`}
+                  className={cn(primaryButtonClass, 'w-full', isLoading && 'pointer-events-none opacity-50')}
                 >
-                  PROCEED TO CHECKOUT
+                  Proceed to checkout
                 </a>
               ) : (
                 <div
                   data-testid="checkout-button"
                   aria-disabled="true"
-                  className="block w-full min-h-11 text-center py-3.5 rounded-sm tracking-[0.2em] text-sm font-semibold opacity-50 pointer-events-none bg-primary text-primary-foreground hover:bg-primary-hover"
+                  className={cn(primaryButtonClass, 'w-full pointer-events-none opacity-50')}
                 >
-                  PROCEED TO CHECKOUT
+                  Proceed to checkout
                 </div>
               )}
 
               {/* Continue shopping */}
               <button
                 onClick={() => setCartOpen(false)}
-                className="min-h-11 text-xs tracking-widest text-muted-foreground hover:text-accent transition-colors w-full text-center"
+                className={cn(textLinkClass, 'w-full justify-center')}
               >
-                ← CONTINUE SHOPPING
+                Continue shopping
               </button>
             </SheetFooter>
           </>
