@@ -102,3 +102,48 @@
 .dev-panel-item:hover:not(:disabled) {
   background: var(--muted);
 }
+
+/* Ghost placeholders for missing Shopify data (src/lib/dev-ghosts.tsx). Text stays at full contrast. */
+.dev-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.8rem;
+  border: 2px dashed oklch(0.68 0.04 200);
+  border-radius: 10px;
+  background: repeating-linear-gradient(-45deg, oklch(0.95 0.015 80), oklch(0.95 0.015 80) 8px, oklch(0.92 0.02 80) 8px, oklch(0.92 0.02 80) 16px);
+  overflow-wrap: anywhere;
+}
+.dev-ghost--photo {
+  flex-shrink: 0;
+  width: 4rem;
+  height: 4rem;
+  margin: 0;
+  padding: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.1;
+  font-size: 0.7rem;
+}
+.dev-ghost-text {
+  color: var(--muted-foreground);
+}
+.dev-ghost-bar {
+  display: inline-block;
+  width: 5rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: oklch(0.88 0.02 80);
+}
+.dev-ghost-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.55rem;
+  border: 1px dashed var(--muted-foreground);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  background: var(--card);
+}

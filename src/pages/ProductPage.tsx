@@ -1,9 +1,11 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { useParams, useLocation, Link } from 'react-router-dom'
 import { useProduct, defaultVariant, productPhotos } from '@/lib/shopify'
-import type { Variant } from '@/lib/shopify'
+import type { Product, Variant } from '@/lib/shopify'
 import { useErrorHandler } from '@/lib/errorHandler'
 import { ProductGallery } from '@/components/ProductGallery'
+import { DevGhost } from '@/components/DevGhost'
+import { useDescription } from '@/components/product/use-description'
 import { ProductPageSkeleton } from '@/components/LoadingSkeletons'
 import { useSEO } from '@/hooks/useSEO'
 import { trackViewItem } from '@/lib/analytics'
@@ -147,14 +149,18 @@ export function ProductPage() {
               <CollectionLine collection={primaryCollection} />
               <h1 className={`mt-3 ${pageTitleClass}`}>{product.title}</h1>
               {product.productType && <p className="mt-1 text-muted-foreground">{product.productType}</p>}
+              {!product.productType && <DevGhost kind="block" label="No product type" hint="Set the Type in Shopify." />}
               <Price product={product} variant={activeVariant} className="mt-3" />
               <div className="mt-2">
                 <StockLine available={available} />
               </div>
             </div>
-            {product.description && <p className="line-clamp-3 leading-relaxed">{product.description}</p>}
+            <Intro product={product} />
             <MomentTags />
             <OptionPicker product={product} variant={activeVariant} onChange={setSelectedVariant} swatches />
+            {!hasColours(product) && (
+              <DevGhost kind="block" label="No other colours" hint="If this piece comes in other colours, add them as variants in Shopify." />
+            )}
             <div ref={atcRef}>
               <AddToBag product={product} variant={activeVariant} />
             </div>
@@ -169,4 +175,19 @@ export function ProductPage() {
       <StickyAddBar product={product} variant={activeVariant} visible={showStickyATC} />
     </div>
   )
+}
+
+/** True when the Product offers more than one colour (an option named Colour or Color). */
+function hasColours(product: Product): boolean {
+  return product.options.some((o) => /colou?r/i.test(o.name) && o.values.length > 1)
+}
+
+/** The description's opening paragraphs; its headed parts show in the accordions below (Details). */
+function Intro({ product }: { product: Product }) {
+  const { introHtml, introText } = useDescription(product)
+  if (!product.descriptionHtml?.trim()) {
+    return <DevGhost kind="block" label="No description" hint="Write one on the product in Shopify." />
+  }
+  if (!introText) return null
+  return <div className="leading-relaxed [overflow-wrap:anywhere] [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: introHtml }} />
 }

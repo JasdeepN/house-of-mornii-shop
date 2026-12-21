@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 import { DEV_STORE_MARKER } from './marker'
 import { KIND_LABEL } from './findings'
 import { HIGHLIGHT_KEY, collectProblems, type Box, type Problem } from './problems'
+import { setGhostRenderer } from '@/lib/dev-ghosts'
+import { Ghost } from './Ghost'
 import './devtools.css'
 
 // ─── Highlights ──────────────────────────────────────────────────────────────
@@ -118,6 +120,12 @@ export function DevStoreBanner() {
   const [listOpen, setListOpen] = useState(true)
   const ref = useRef<HTMLElement>(null)
   const { problems, boxes } = useHighlights(on)
+
+  // Ghost placeholders for missing Shopify data show on the page while the banner is mounted.
+  useEffect(() => {
+    setGhostRenderer(Ghost)
+    return () => setGhostRenderer(null)
+  }, [])
 
   // The header's teal bar sticks just under the banner.
   useLayoutEffect(() => {

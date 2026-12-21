@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ShopifyImage } from '@/lib/shopify'
 import { cn } from '@/lib/utils'
+import { useDevGhosts } from '@/lib/dev-ghosts'
+import { DevGhost } from '@/components/DevGhost'
 
 interface ProductGalleryProps {
   images: ShopifyImage[]
@@ -21,6 +23,8 @@ export function ProductGallery({ images, title, activeImageUrl }: ProductGallery
     if (activeImageUrl && images.some((i) => i.url === activeImageUrl)) setSelectedIndex(indexOf(images, activeImageUrl))
   }
   const selectedImage = images[Math.min(selectedIndex, images.length - 1)]
+  // Dev store only: where a piece has a single photo, faded tiles stand in for the photos it could have.
+  const ghosts = useDevGhosts()
 
   if (images.length === 0) {
     return (
@@ -45,6 +49,13 @@ export function ProductGallery({ images, title, activeImageUrl }: ProductGallery
           className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
         />
       </div>
+
+      {ghosts && images.length === 1 && (
+        <div className="flex gap-2">
+          <DevGhost kind="photo" label="More photos" hint="Add in Shopify" />
+          <DevGhost kind="photo" label="Worn on" hint="Add in Shopify" />
+        </div>
+      )}
 
       {/* Thumbnails */}
       {images.length > 1 && (

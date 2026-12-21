@@ -45,6 +45,13 @@ describe('dev store banner gating', () => {
     expect(importers).toEqual(['src/App.tsx'])
   })
 
+  it('only the dev store banner turns the ghost placeholders on', () => {
+    const callers = sourceFiles(join(repo, 'src'))
+      .filter((f) => /setGhostRenderer\(/.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(repo, f))
+    expect(callers).toEqual(['src/devtools/DevStoreBanner.tsx', 'src/lib/dev-ghosts.ts'])
+  })
+
   it('only the banner writes the marker the bundle check looks for', () => {
     const writers = sourceFiles(join(repo, 'src'))
       .filter((f) => readFileSync(f, 'utf8').includes(DEV_STORE_MARKER))

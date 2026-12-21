@@ -3,7 +3,7 @@
  * Words the store has no data for yet (stock counts, set contents, measurements, styling notes)
  * carry a Sample tag, so it is clear what is real and what is for show.
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Minus, Plus } from '@phosphor-icons/react'
 import {
@@ -13,12 +13,12 @@ import {
   formatVariantPrice,
   isPriceOnRequest,
   variantWithOption,
+  PRODUCT_FIELDS,
   type Product,
   type Variant,
 } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { trackAddToCart } from '@/lib/analytics'
-import { sanitizeRichText } from '@/lib/sanitize-html'
 import { getEnquiryConfig } from '@/lib/siteConfig'
 import { SwatchDot } from '@/components/SwatchDot'
 import { PriceTag } from '@/components/PriceTag'
@@ -27,6 +27,9 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/
 import { Eyebrow, SampleTag } from '@/components/layout/PageShell'
 import { OutfitColourSwatches } from '@/components/home/sections'
 import { cn } from '@/lib/utils'
+import { useDevGhosts } from '@/lib/dev-ghosts'
+import { DevGhost } from '@/components/DevGhost'
+import { useDescription } from './use-description'
 
 export function OptionPicker({
   product,
@@ -223,68 +226,110 @@ export function Price({ product, variant, className }: { product: Product; varia
   )
 }
 
+const rich = 'prose prose-sm max-w-none [overflow-wrap:anywhere]'
+
+/** A headed part of the description, or (when the description has none) the design's sample words. */
+function Part({ html, label, sample }: { html: string | undefined; label: string; sample: ReactNode }) {
+  if (html) return <div className={rich} dangerouslySetInnerHTML={{ __html: html }} />
+  return (
+    <>
+      <DevGhost kind="block" label={`No \u201c${label}\u201d part in the description`} hint={`Add a bold \u201c${label}\u201d line and the words under it in Shopify.`} />
+      {sample}
+    </>
+  )
+}
+
 export function Details({ product }: { product: Product }) {
-  // Base metal, plating, stones, weight and clasp type come from Product metafields (product-fields.ts) and show
-  // only when filled in. Set includes, Measurements, Styling and Care (#31) have no fields yet, so their words are
-  // the stakeholder's sample text from the Bagh Choker Set and carry a Sample tag.
+  // Each accordion shows its own headed part of the Shopify description (description-sections.ts); the opening
+  // paragraphs show under the title. Base metal, plating, stones, weight and clasp type are Product metafields
+  // (product-fields.ts) and show only when filled in. Where the description has no part for a section, the
+  // design's sample words from the Bagh Choker Set stand in, with a Sample tag. On the dev store, faded ghosts
+  // mark each missing piece of Shopify data (DevGhost); the live shop never shows them.
+  const { sections } = useDescription(product)
+  const ghosts = useDevGhosts()
+  const filled = new Set(product.specs.map((s) => s.key))
+  const emptyFields = PRODUCT_FIELDS.filter((f) => !filled.has(f.key))
+  const hasDetails = product.specs.length > 0 || !!sections.details
   return (
     <Accordion type="single" collapsible defaultValue="included">
       <AccordionItem value="included">
         <AccordionTrigger className="min-h-11 text-base">What&rsquo;s included</AccordionTrigger>
         <AccordionContent>
-          <SampleTag />
-          <ul className="mt-3 list-disc space-y-1 pl-5">
-            <li>Wide choker with teardrop drops and pearl fringe</li>
-            <li>Matching earrings with pearl drops</li>
-          </ul>
+          <Part
+            html={sections.included}
+            label={"What\u2019s included"}
+            sample={
+              <>
+                <SampleTag />
+                <ul className="mt-3 list-disc space-y-1 pl-5">
+                  <li>Wide choker with teardrop drops and pearl fringe</li>
+                  <li>Matching earrings with pearl drops</li>
+                </ul>
+              </>
+            }
+          />
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="details">
         <AccordionTrigger className="min-h-11 text-base">Details and measurements</AccordionTrigger>
         <AccordionContent>
-          {product.specs.length > 0 && (
-            <dl data-testid="product-specs" className="mb-4 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
+          {(product.specs.length > 0 || (ghosts && emptyFields.length > 0)) && (
+            <dl data-testid="product-specs" className="mb-4 grid grid-cols-[max-content_1fr] items-center gap-x-6 gap-y-2">
               {product.specs.map((spec) => (
                 <div key={spec.key} className="contents">
                   <dt className="text-muted-foreground">{spec.label}</dt>
                   <dd className="m-0 [overflow-wrap:anywhere]">{spec.value}</dd>
                 </div>
               ))}
+              {emptyFields.map((f) => (
+                <DevGhost key={f.key} kind="field" label={f.name} />
+              ))}
             </dl>
           )}
-          {product.descriptionHtml && (
-            <div
-              className="prose prose-sm max-w-none [overflow-wrap:anywhere]"
-              dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.descriptionHtml) }}
-            />
+          {sections.details && <div className={rich} dangerouslySetInnerHTML={{ __html: sections.details }} />}
+          {!hasDetails && (
+            <p className="mt-3">
+              <SampleTag className="mr-2" />
+              Earrings about 5.6 cm long. Central drop about 5 cm. Choker about 12 cm across when curved.
+            </p>
           )}
-          <p className="mt-3">
-            <SampleTag className="mr-2" />
-            Earrings about 5.6 cm long. Central drop about 5 cm. Choker about 12 cm across when curved.
-          </p>
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="styling">
         <AccordionTrigger className="min-h-11 text-base">Styling</AccordionTrigger>
         <AccordionContent>
-          <p>
-            <SampleTag className="mr-2" />
-            Pair with a scoop, sweetheart or open neckline so the piece sits cleanly at the throat. Deep green, maroon, cream and
-            antique-gold outfits let it read clearly in photographs.
-          </p>
-          <OutfitColourSwatches className="mt-4" />
+          <Part
+            html={sections.styling}
+            label="Styling"
+            sample={
+              <>
+                <p>
+                  <SampleTag className="mr-2" />
+                  Pair with a scoop, sweetheart or open neckline so the piece sits cleanly at the throat. Deep green, maroon, cream and
+                  antique-gold outfits let it read clearly in photographs.
+                </p>
+                <OutfitColourSwatches className="mt-4" />
+              </>
+            }
+          />
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="shipping">
         <AccordionTrigger className="min-h-11 text-base">Shipping, returns and care</AccordionTrigger>
         <AccordionContent>
-          <p>
+          <Part
+            html={sections.care}
+            label="Shipping & care"
+            sample={
+              <p>
+                <SampleTag className="mr-2" />
+                Store flat in its box, away from water and perfume.
+              </p>
+            }
+          />
+          <p className="mt-3">
             Read our <Link to="/policies/shipping" className="text-primary underline">shipping policy</Link> and{' '}
             <Link to="/policies/refund" className="text-primary underline">refund policy</Link>.
-          </p>
-          <p className="mt-2">
-            <SampleTag className="mr-2" />
-            Store flat in its box, away from water and perfume.
           </p>
         </AccordionContent>
       </AccordionItem>
@@ -306,10 +351,13 @@ export function CollectionLine({ collection }: { collection: { handle: string; t
     )
   }
   return (
-    <Eyebrow className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>Rang collection · Reception and sangeet</span>
-      <SampleTag />
-    </Eyebrow>
+    <>
+      <Eyebrow className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>Rang collection · Reception and sangeet</span>
+        <SampleTag />
+      </Eyebrow>
+      <DevGhost kind="block" label="Not in any collection" hint="Add it to a collection in Shopify." />
+    </>
   )
 }
 
