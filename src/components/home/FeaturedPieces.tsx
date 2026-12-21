@@ -23,8 +23,8 @@ export function FeaturedPieces({ featured }: { featured: ReturnType<typeof useFe
                   onClick={() => setType(option.value)}
                   className={
                     selected
-                      ? '-mb-px min-h-11 border-b-2 border-primary font-bold text-foreground'
-                      : 'min-h-11 border-b-2 border-transparent text-muted-foreground transition-colors hover:text-foreground'
+                      ? '-mb-px min-h-11 min-w-11 border-b-2 border-primary font-bold text-foreground'
+                      : 'min-h-11 min-w-11 border-b-2 border-transparent text-muted-foreground transition-colors hover:text-foreground'
                   }
                 >
                   {option.label}
