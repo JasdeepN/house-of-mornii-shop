@@ -1,6 +1,6 @@
 import { absoluteSiteUrl, getContactConfig, getSiteConfig } from '@/lib/siteConfig'
 import DOMPurify from 'dompurify'
-import type { ProductSummary } from '@/lib/shopify'
+import { isProductPriceOnRequest, type ProductSummary } from '@/lib/shopify'
 
 interface JsonLdProps {
   data: Record<string, unknown>
@@ -53,15 +53,20 @@ export function productSchema(
       '@type': 'Brand',
       name: product.vendor || site.name,
     },
-    offers: {
-      '@type': 'Offer',
-      price: product.price.min.amount,
-      priceCurrency: product.price.min.currencyCode,
-      availability: product.availableForSale
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
-      url: `${site.url}/products/${product.handle}`,
-    },
+    // A piece with no price set (Price on request) offers no price to search engines, rather than $0.
+    ...(isProductPriceOnRequest(product.price)
+      ? {}
+      : {
+          offers: {
+            '@type': 'Offer',
+            price: product.price.min.amount,
+            priceCurrency: product.price.min.currencyCode,
+            availability: product.availableForSale
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+            url: `${site.url}/products/${product.handle}`,
+          },
+        }),
   }
 }
 

@@ -36,12 +36,12 @@ async function cardTypes(page: Page): Promise<string[]> {
   )
 }
 
-/** The bold price of each card, as a number (for "From $X" it is X). */
+/** The bold price of each card, as a number (for "From $X" it is X; "Price on request" has no price and counts as 0). */
 async function cardPrices(page: Page): Promise<number[]> {
   const texts = await page.getByTestId('product-card').evaluateAll((els) =>
     els.map((el) => el.parentElement?.parentElement?.querySelector('p.font-bold span')?.textContent ?? ''),
   )
-  return texts.map(money)
+  return texts.map((t) => (/price on request/i.test(t) ? 0 : money(t)))
 }
 
 /** A Type that has a filter button and at least one card, found from what the cards show. */

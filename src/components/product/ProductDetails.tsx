@@ -9,8 +9,9 @@ import { Minus, Plus } from '@phosphor-icons/react'
 import {
   useRelatedProducts,
   useProductListing,
-  formatMoney,
   formatDisplayPrice,
+  formatVariantPrice,
+  isPriceOnRequest,
   variantWithOption,
   type Product,
   type Variant,
@@ -107,7 +108,10 @@ export function OptionPicker({
 function useAddVariant(product: Product, variant: Variant | null) {
   const { addToCart, openCart } = useCart()
   const [adding, setAdding] = useState(false)
-  const available = variant?.availableForSale ?? false
+  const soldOut = !(variant?.availableForSale ?? false)
+  // A Variant with no price set (Price on request) can't be added, so nothing sells for $0.
+  const onRequest = !!variant && isPriceOnRequest(variant.price)
+  const available = !soldOut && !onRequest
 
   const add = async (quantity: number) => {
     if (!variant || !available) return
@@ -127,12 +131,14 @@ function useAddVariant(product: Product, variant: Variant | null) {
       setAdding(false)
     }
   }
-  return { add, adding, available }
+  /** The Add to bag button's words. */
+  const label = soldOut ? 'Sold out' : onRequest ? 'Price on request' : adding ? 'Adding…' : 'Add to bag'
+  return { add, adding, available, label }
 }
 
 export function AddToBag({ product, variant }: { product: Product; variant: Variant | null }) {
   const [quantity, setQuantity] = useState(1)
-  const { add: addVariant, adding, available } = useAddVariant(product, variant)
+  const { add: addVariant, adding, available, label } = useAddVariant(product, variant)
   const add = () => addVariant(quantity)
 
   return (
@@ -166,7 +172,7 @@ export function AddToBag({ product, variant }: { product: Product; variant: Vari
         onClick={add}
         className="min-h-12 flex-1 rounded-md bg-primary text-base text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border disabled:text-muted-foreground"
       >
-        {!available ? 'Sold out' : adding ? 'Adding…' : 'Add to bag'}
+        {label}
       </button>
     </div>
   )
@@ -174,7 +180,7 @@ export function AddToBag({ product, variant }: { product: Product; variant: Vari
 
 /** The bar along the bottom of a phone once the main Add to bag has scrolled away. */
 export function StickyAddBar({ product, variant, visible }: { product: Product; variant: Variant | null; visible: boolean }) {
-  const { add, adding, available } = useAddVariant(product, variant)
+  const { add, adding, available, label } = useAddVariant(product, variant)
   if (!variant) return null
   return (
     <div
@@ -189,7 +195,7 @@ export function StickyAddBar({ product, variant, visible }: { product: Product; 
         <div className="min-w-0 flex-1">
           <p className="truncate font-heading text-lg leading-tight">{product.title}</p>
           <p className="text-sm font-bold">
-            <PriceTag price={formatMoney(variant.price)} was={variant.compareAtPrice} />
+            <PriceTag price={formatVariantPrice(variant.price)} was={variant.compareAtPrice} />
           </p>
         </div>
         <button
@@ -198,7 +204,7 @@ export function StickyAddBar({ product, variant, visible }: { product: Product; 
           onClick={() => add(1)}
           className="min-h-11 shrink-0 rounded-md bg-primary px-5 text-[15px] text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border disabled:text-muted-foreground"
         >
-          {!available ? 'Sold out' : adding ? 'Adding…' : 'Add to bag'}
+          {label}
         </button>
       </div>
     </div>
@@ -209,7 +215,7 @@ export function Price({ product, variant, className }: { product: Product; varia
   return (
     <p className={cn('text-[22px] font-bold', className)}>
       <PriceTag
-        price={variant ? formatMoney(variant.price) : formatDisplayPrice(product.price)}
+        price={variant ? formatVariantPrice(variant.price) : formatDisplayPrice(product.price)}
         was={variant ? variant.compareAtPrice : product.price.compareAt}
         wasClassName="ml-2 text-base"
       />

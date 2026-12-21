@@ -55,8 +55,8 @@ export interface ProductSummary {
   /** The Product's images in order, else the featured image alone, else []. Listings carry at most two. */
   images: ShopifyImage[]
   price: DisplayPrice
-  /** What the quick-add button does: add the only Variant, let the Shopper choose among several, or nothing when sold out. */
-  quickAdd: { kind: 'add'; variantId: string } | { kind: 'choose' } | { kind: 'sold-out' }
+  /** What the quick-add button does; 'on-request' is a Product with no price set (Price on request), which can't be added. */
+  quickAdd: { kind: 'add'; variantId: string } | { kind: 'choose' } | { kind: 'sold-out' } | { kind: 'on-request' }
 }
 
 /** A Product with everything its page needs. */
@@ -202,10 +202,32 @@ export function viewListing(
 
 // ─── Prices and Variants ──────────────────────────────────────────────────────
 
-/** "From $989.87" for a range, "$989.87" otherwise. */
+/** What a Shopper reads in place of a price the store has not set. */
+export const PRICE_ON_REQUEST = 'Price on request'
+
+/**
+ * True for a price of zero (or less): the store has not set one. Such a piece shows "Price on request" and
+ * can't be added to the Bag, so nothing sells for $0.
+ */
+export function isPriceOnRequest(money: ShopifyMoney): boolean {
+  return !(Number(money.amount) > 0)
+}
+
+/** True when no Variant of the Product has a price set. */
+export function isProductPriceOnRequest(price: DisplayPrice): boolean {
+  return isPriceOnRequest(price.max)
+}
+
+/** "From $989.87" for a range, "$989.87" otherwise, "Price on request" when no Variant has a price. */
 export function formatDisplayPrice(price: DisplayPrice): string {
+  if (isProductPriceOnRequest(price)) return PRICE_ON_REQUEST
   const min = formatMoney(price.min)
   return price.isRange ? `From ${min}` : min
+}
+
+/** A Variant's price as the Shopper reads it: "$49.00", or "Price on request" when it has none. */
+export function formatVariantPrice(price: ShopifyMoney): string {
+  return isPriceOnRequest(price) ? PRICE_ON_REQUEST : formatMoney(price)
 }
 
 /** The first Variant available for sale, else the first Variant, else null. */
@@ -246,7 +268,7 @@ function above(compareAt: ShopifyMoney | null | undefined, base: ShopifyMoney): 
 function toDisplayPrice(raw: ShopifyProduct): DisplayPrice {
   const min = raw.priceRange.minVariantPrice
   const max = raw.priceRange.maxVariantPrice
-  const compareAt = above(raw.compareAtPriceRange?.minVariantPrice, min)
+  const compareAt = isPriceOnRequest(max) ? null : above(raw.compareAtPriceRange?.minVariantPrice, min)
   return {
     min,
     max,
@@ -256,18 +278,21 @@ function toDisplayPrice(raw: ShopifyProduct): DisplayPrice {
   }
 }
 
-/** Sold out wins; else a single Variant is added directly; otherwise the Shopper chooses. */
+/** Sold out wins, then Price on request; else a single Variant is added directly; otherwise the Shopper chooses. */
 function quickAddFor(
   availableForSale: boolean,
   variants: { id: string }[],
+  onRequest: boolean,
 ): ProductSummary['quickAdd'] {
   if (!availableForSale) return { kind: 'sold-out' }
+  if (onRequest) return { kind: 'on-request' }
   if (variants.length === 1) return { kind: 'add', variantId: variants[0].id }
   return { kind: 'choose' }
 }
 
 export function toProductSummary(raw: ShopifyProduct): ProductSummary {
   const listed = raw.images?.edges.map((e) => e.node) ?? []
+  const price = toDisplayPrice(raw)
   return {
     id: raw.id,
     handle: raw.handle,
@@ -279,10 +304,11 @@ export function toProductSummary(raw: ShopifyProduct): ProductSummary {
     productType: raw.productType ?? '',
     featuredImage: raw.featuredImage,
     images: listed.length > 0 ? listed : raw.featuredImage ? [raw.featuredImage] : [],
-    price: toDisplayPrice(raw),
+    price,
     quickAdd: quickAddFor(
       raw.availableForSale,
       (raw.variants?.edges ?? []).map((e) => e.node),
+      isProductPriceOnRequest(price),
     ),
   }
 }
@@ -331,7 +357,7 @@ export function toVariant(raw: ShopifyProductVariant): Variant {
     title: raw.title,
     availableForSale: raw.availableForSale,
     price: raw.price,
-    compareAtPrice: above(raw.compareAtPrice, raw.price),
+    compareAtPrice: isPriceOnRequest(raw.price) ? null : above(raw.compareAtPrice, raw.price),
     selectedOptions: raw.selectedOptions,
     image: raw.image,
   }

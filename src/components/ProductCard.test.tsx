@@ -54,6 +54,15 @@ describe('ProductCard', () => {
     expect(document.querySelector('.line-through')).toBeNull()
   })
 
+  it('shows Price on request and turns off quick add when the store has no price', () => {
+    const product = fixtureProductWithPrices('aria-pendant', { min: '0.00' })
+    renderWithRouter(<ProductCard product={product} />)
+
+    expect(screen.getByText('Price on request')).toBeInTheDocument()
+    expect(screen.queryByText(/\$0\.00/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `${product.title}, price on request` })).toBeDisabled()
+  })
+
   it('shows the percentage off as a badge on a sale', () => {
     const product = fixtureProductWithPrices('aria-pendant', { min: '80.00', compareAt: '100.00' })
     renderWithRouter(<ProductCard product={product} />)

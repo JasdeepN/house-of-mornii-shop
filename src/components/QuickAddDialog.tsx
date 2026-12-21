@@ -1,4 +1,4 @@
-import { useProduct, formatMoney } from '@/lib/shopify'
+import { useProduct, formatVariantPrice, isPriceOnRequest } from '@/lib/shopify'
 import type { ProductSummary, Variant } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { trackAddToCart } from '@/lib/analytics'
@@ -49,7 +49,7 @@ export function QuickAddDialog({ product, open, onOpenChange }: QuickAddDialogPr
               <li key={variant.id}>
                 <button
                   type="button"
-                  disabled={!variant.availableForSale}
+                  disabled={!variant.availableForSale || isPriceOnRequest(variant.price)}
                   onClick={() => choose(variant)}
                   className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl border border-border bg-background px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-background"
                 >
@@ -58,12 +58,12 @@ export function QuickAddDialog({ product, open, onOpenChange }: QuickAddDialogPr
                     {variant.availableForSale ? (
                       <>
                         <span className="font-bold">
-                          <PriceTag price={formatMoney(variant.price)} was={variant.compareAtPrice} />
+                          <PriceTag price={formatVariantPrice(variant.price)} was={variant.compareAtPrice} />
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="text-muted-foreground">{formatMoney(variant.price)}</span>
+                        <span className="text-muted-foreground">{formatVariantPrice(variant.price)}</span>
                         <span className="font-bold">Sold out</span>
                       </>
                     )}

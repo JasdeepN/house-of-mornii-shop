@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   defaultVariant,
   formatDisplayPrice,
+  formatVariantPrice,
+  isPriceOnRequest,
   PRODUCT_SORTS,
   parseListingFilters,
   parseProductSort,
@@ -420,5 +422,33 @@ describe('swatches and Product photos', () => {
       }),
     )
     expect(productPhotos(product).map((i) => i.url)).toEqual([image(1).url, image(2).url, image(7).url])
+  })
+})
+
+describe('Price on request (no price set in the store)', () => {
+  const unpriced = { priceRange: { minVariantPrice: cad('0.00'), maxVariantPrice: cad('0.00') } }
+
+  it('reads a zero price as Price on request, and a real one as a price', () => {
+    expect(isPriceOnRequest(cad('0.00'))).toBe(true)
+    expect(isPriceOnRequest(cad('0'))).toBe(true)
+    expect(isPriceOnRequest(cad('0.01'))).toBe(false)
+    expect(formatVariantPrice(cad('0.00'))).toBe('Price on request')
+    expect(formatVariantPrice(cad('49.00'))).toBe('$49.00')
+  })
+
+  it('shows Price on request in listings and never as a sale', () => {
+    const { price } = toProductSummary(rawProduct({ ...unpriced, compareAtPriceRange: { minVariantPrice: cad('20.00') } }))
+    expect(formatDisplayPrice(price)).toBe('Price on request')
+    expect(price.compareAt).toBeNull()
+  })
+
+  it("can't be quick-added, but sold out still wins", () => {
+    const one = { variants: { edges: [{ node: rawVariant('only', 'S', 'Gold', { price: cad('0.00') }) }] } }
+    expect(toProductSummary(rawProduct({ ...unpriced, ...one })).quickAdd).toEqual({ kind: 'on-request' })
+    expect(toProductSummary(rawProduct({ ...unpriced, ...one, availableForSale: false })).quickAdd).toEqual({ kind: 'sold-out' })
+  })
+
+  it('a Variant with no price has no sale price', () => {
+    expect(toVariant(rawVariant('v', 'S', 'Gold', { price: cad('0.00'), compareAtPrice: cad('20.00') })).compareAtPrice).toBeNull()
   })
 })

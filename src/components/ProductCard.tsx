@@ -46,6 +46,8 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
   const first = product.images[0] ?? product.featuredImage
   const second = product.images[1]
   const soldOut = !product.availableForSale || quickAdd.kind === 'sold-out'
+  const onRequest = quickAdd.kind === 'on-request'
+  const cannotAdd = soldOut || onRequest
 
   const handleQuickAdd = async () => {
     if (quickAdd.kind === 'choose') {
@@ -111,9 +113,15 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
 
           <button
             type="button"
-            disabled={soldOut}
+            disabled={cannotAdd}
             onClick={handleQuickAdd}
-            aria-label={soldOut ? `${product.title} is sold out` : `Quick add ${product.title}`}
+            aria-label={
+              soldOut
+                ? `${product.title} is sold out`
+                : onRequest
+                  ? `${product.title}, price on request`
+                  : `Quick add ${product.title}`
+            }
             className="absolute right-2.5 bottom-2.5 z-10 grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-border disabled:text-muted-foreground disabled:shadow-none"
           >
             <Plus size={22} weight="bold" aria-hidden="true" />
