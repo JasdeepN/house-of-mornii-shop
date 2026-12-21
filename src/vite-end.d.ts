@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly VITE_SITE_NAME?: string
   /** "true" on the dev deploy: bundles the design mockups and photo checker (src/mockups). */
   readonly VITE_MOCKUPS?: string
+  /** "true" on the dev deploy only: bundles the dev store banner (src/devtools). */
+  readonly VITE_DEV_STORE?: string
   readonly VITE_SITE_TITLE?: string
   readonly VITE_SITE_DESCRIPTION?: string
   readonly VITE_SITE_URL?: string

@@ -35,6 +35,8 @@ jobs:
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
       # Design mockups on /v1–/v3 and the photo checker (src/mockups): on for dev, empty for production, which leaves the code out.
       VITE_MOCKUPS: ${{ github.ref_name == 'dev' && 'true' || '' }}
+      # Dev store banner and its problem highlighter (src/devtools): on for dev, empty for production, which leaves the code out.
+      VITE_DEV_STORE: ${{ github.ref_name == 'dev' && 'true' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -79,6 +81,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Production must not ship the dev store banner; dev must have it.
+      - name: Check the dev store banner is only in dev builds
+        run: npx tsx scripts/check-dev-store-bundle.ts dist ${{ github.ref_name == 'dev' && 'present' || 'absent' }}
 
       - name: Deploy
         uses: cloudflare/wrangler-action@v3

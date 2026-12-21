@@ -138,7 +138,7 @@ export function CartPage() {
           ))}
         </ul>
 
-        <section aria-label="Order summary" className="border border-border bg-card p-6 lg:sticky lg:top-28">
+        <section aria-label="Order summary" className="border border-border bg-card p-6 lg:sticky lg:top-[calc(7rem+var(--dev-banner-h,0px))]">
           <div className="flex items-center justify-between text-lg">
             <span>Subtotal</span>
             <span className="font-bold text-foreground">{formatMoney(cart.cost.subtotalAmount)}</span>

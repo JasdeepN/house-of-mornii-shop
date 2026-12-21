@@ -47,6 +47,14 @@ const PhotoCheckPage = MOCKUPS
   ? lazy(() => import('@/mockups/PhotoCheckPage').then((m) => ({ default: m.PhotoCheckPage })))
   : null
 
+// The dev store banner and its "Highlight problems" button (src/devtools): the dev deploy sets VITE_DEV_STORE.
+// Production builds leave it as '', so this is false at build time and the banner's code is left out of the bundle
+// (deploy-site.yml checks the built files with scripts/check-dev-store-bundle.ts).
+const DEV_STORE = import.meta.env.DEV || import.meta.env.VITE_DEV_STORE === 'true'
+const DevStoreBanner = DEV_STORE
+  ? lazy(() => import('@/devtools/DevStoreBanner').then((m) => ({ default: m.DevStoreBanner })))
+  : null
+
 /** Shown while a page's code loads: blank space the height of a page, so the footer doesn't jump up. */
 function RouteLoader() {
   return <div className="min-h-[70vh]" role="status" aria-busy="true" aria-label="Loading" />
@@ -106,6 +114,11 @@ function AppContent() {
   return (
     <>
       <div className="relative" style={{ zIndex: 2 }}>
+        {DevStoreBanner && (
+          <Suspense fallback={null}>
+            <DevStoreBanner />
+          </Suspense>
+        )}
         {MockupBar && (
           <Suspense fallback={null}>
             <MockupBar />

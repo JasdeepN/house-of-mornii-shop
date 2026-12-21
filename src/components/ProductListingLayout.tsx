@@ -53,7 +53,7 @@ export function ProductListingLayout({
   return (
     <PageShell title={title} breadcrumb={breadcrumb} lead={intro}>
       <div className="grid grid-cols-[220px_minmax(0,1fr)] items-start gap-12 max-[760px]:grid-cols-1 max-[760px]:gap-0 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <div className="sticky top-28 max-[760px]:static">
+        <div className="sticky top-[calc(7rem+var(--dev-banner-h,0px))] max-[760px]:static">
           <aside aria-label="Filters" className="max-[760px]:hidden">
             <div className="border-t border-border pb-4 pt-4">
               <h2 className={groupHeading}>Type</h2>

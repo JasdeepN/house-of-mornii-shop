@@ -110,8 +110,9 @@ export function Header() {
         <BrandMark />
       </Link>
     </div>
-    {/* Teal bar: stays pinned to the top. Inline position: .glass-panel sets position: relative, which beats the class. */}
-    <header style={{ position: 'sticky', top: 0 }} className="sticky top-0 z-50 glass-panel glass-panel--flat bar-teal">
+    {/* Teal bar: stays pinned to the top (under the dev store banner on dev, which sets --dev-banner-h).
+        Inline position: .glass-panel sets position: relative, which beats the class. */}
+    <header style={{ position: 'sticky', top: 'var(--dev-banner-h, 0px)' }} className="sticky z-50 glass-panel glass-panel--flat bar-teal">
       <div className="relative mx-auto w-full max-w-[1280px] px-6 lg:px-16">
         <div className="flex items-center justify-between h-20">
 

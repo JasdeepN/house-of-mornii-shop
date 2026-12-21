@@ -142,7 +142,7 @@ export function ProductPage() {
           <div className="min-w-0">
             <ProductGallery images={productPhotos(product)} title={product.title} activeImageUrl={activeVariant?.image?.url} />
           </div>
-          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-28">
+          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[calc(7rem+var(--dev-banner-h,0px))]">
             <div>
               <CollectionLine collection={primaryCollection} />
               <h1 className={`mt-3 ${pageTitleClass}`}>{product.title}</h1>

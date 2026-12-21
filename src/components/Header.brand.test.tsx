@@ -34,7 +34,9 @@ describe('Header brand', () => {
     shopifyFetch.mockResolvedValue({ shop: { brand: null } })
     renderWithProviders(<Header />)
     const bar = screen.getByRole('banner')
-    expect(bar).toHaveClass('sticky', 'top-0')
+    expect(bar).toHaveClass('sticky')
+    // Pinned at the top, or just under the dev store banner on dev (--dev-banner-h, src/devtools).
+    expect(bar.style.top).toBe('var(--dev-banner-h, 0px)')
     expect(bar).not.toContainElement(screen.getByRole('link', { name: 'House of Mornii, home' }))
   })
 })

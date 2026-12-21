@@ -1,0 +1,104 @@
+/* Dev store banner and its problem highlights. Only bundled into dev builds (App.tsx, VITE_DEV_STORE). */
+
+.dev-store-banner {
+  background: oklch(0.87 0.12 85);
+  color: oklch(0.25 0.05 60);
+  border-bottom: 2px solid oklch(0.25 0.05 60);
+}
+.dev-store-button {
+  background: oklch(0.25 0.05 60);
+  color: oklch(0.97 0.03 90);
+}
+.dev-store-button:hover {
+  background: oklch(0.33 0.06 60);
+}
+.dev-store-button[aria-pressed='true'] {
+  background: oklch(0.47 0.19 27);
+}
+
+/* Outlines drawn inside the element, so a parent's overflow: hidden doesn't cut them off. */
+[data-dev-problem] {
+  outline: 3px dashed oklch(0.55 0.21 27) !important;
+  outline-offset: -3px !important;
+}
+[data-dev-problem='sample'] {
+  outline-color: oklch(0.68 0.15 70) !important;
+}
+[data-dev-flash] {
+  outline-style: solid !important;
+  outline-width: 5px !important;
+}
+
+/* Numbered badges, placed in page coordinates over each outlined element. */
+.dev-badges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 55;
+  pointer-events: none;
+}
+.dev-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font: 700 0.8rem/1 Arial, sans-serif;
+  background: oklch(0.47 0.19 27);
+  color: oklch(0.99 0 0);
+  box-shadow: 0 1px 3px oklch(0 0 0 / 0.35);
+}
+.dev-badge[data-kind='sample'] {
+  background: oklch(0.82 0.15 80);
+  color: oklch(0.25 0.05 60);
+}
+.dev-badges .dev-badge {
+  position: absolute;
+  transform: translate(4px, 4px);
+}
+.dev-badge--inline {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+/* The list beside the outlines: bottom right on desktop, along the bottom on phones. */
+.dev-panel {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: min(60vh, 32rem);
+  background: var(--card);
+  color: var(--foreground);
+  border: 2px solid oklch(0.25 0.05 60);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -8px oklch(0 0 0 / 0.35);
+}
+@media (max-width: 640px) {
+  .dev-panel {
+    max-height: 40vh;
+  }
+}
+.dev-panel-list {
+  overflow-y: auto;
+  padding: 0.25rem 0;
+}
+.dev-panel-item {
+  display: flex;
+  width: 100%;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.dev-panel-item:hover:not(:disabled) {
+  background: var(--muted);
+}
