@@ -29,7 +29,8 @@ test.describe('Plain text', () => {
   test('the search field keeps its caret and text selection', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: /Search products/ }).filter({ visible: true }).first().click()
-    const field = page.getByLabel('Search products', { exact: true })
+    // cmdk labels the field through its own aria-labelledby, so find it by id.
+    const field = page.locator('#search-input')
     await expect(field).toBeVisible()
     const s = await style(field)
     expect(s.caret).not.toBe('rgba(0, 0, 0, 0)')
