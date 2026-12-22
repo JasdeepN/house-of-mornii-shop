@@ -13,6 +13,8 @@ Puts things in a Bag at most; never places an Order or signs in.
 | Spec | Journeys |
 |------|----------|
 | `shop-filters.spec.ts` | Choosing a Type writes `?type=`; Hide sold out writes `available=1`; Sort writes `sort=price-asc` and Recommended removes it; Back restores the filters in the address and on screen |
+| `search.spec.ts` | Searching a real Product's title (read from the Shop page) lists it with a price, and choosing it opens that Product. One character asks for two; a nonsense search says "No products found." |
+| `collections.spec.ts` | A Collection with Products opens with its title, breadcrumb, and as many cards as its "N products" count, and a card opens its Product. An unknown Collection says "Collection not found" and links back. With the test-item switch off, the Collection list and the Shop show no test Products or test Collections |
 | `product-page.spec.ts` | The two-Variant test Product defaults to Gold at $20.00 and shows Silver as unavailable; Add to bag works, and works again (#42). Dev only (skipped elsewhere) |
 | `quick-add.spec.ts` | One Variant: + opens the Bag. Several Variants: + opens "Choose an option", and choosing fills the Bag. A sold-out Product's + is disabled |
 | `bag.spec.ts` | Flyout: + raises the quantity, − lowers it, remove empties the Bag. Bag page: lists both Products, subtotal equals their sum; an empty Bag says so. Proceed to Checkout links to the checkout domain and is never followed |
