@@ -43,8 +43,10 @@ describe('ProductPage', () => {
   it('renders the Product title and price', async () => {
     renderProduct('aria-pendant')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Aria Pendant' })).toBeInTheDocument()
-    expect(screen.getAllByText(/\$89\.00/).length).toBeGreaterThan(0)
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Aria Pendant' })
+    // The buy box: the block that holds the title, type, price and stock line (not the sticky bar or pairing).
+    const buyBox = heading.parentElement!
+    expect(within(buyBox).getByText('$89.00')).toBeInTheDocument()
   })
 
   it('shows the primary Collection in the breadcrumb', async () => {

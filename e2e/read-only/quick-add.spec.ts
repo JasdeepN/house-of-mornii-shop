@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { cardOf, flyout, money, openShop, pickProducts, pickerDialog, quickAddButton, type PickedProducts } from '../support/pick'
+import { flyout, money, openShop, pickProducts, pickerDialog, quickAddButton, type PickedProducts } from '../support/pick'
 
 let picked: PickedProducts
 
@@ -56,6 +56,5 @@ test.describe('Quick add', () => {
     test.skip((await soldOut.count()) === 0, 'No sold-out Product is listed on the Shop page to check')
 
     await expect(soldOut.first()).toBeDisabled()
-    await expect(cardOf(page.getByTestId('product-card').first()).first()).toBeVisible()
   })
 })

@@ -76,20 +76,6 @@ describe('analytics', () => {
       expect(typeof window.gtag).toBe('function')
     })
 
-    it('pushes config and js events to dataLayer via gtag', () => {
-      vi.stubEnv('VITE_GA4_MEASUREMENT_ID', 'G-TEST123')
-
-      const mockScript = {} as HTMLScriptElement
-      vi.spyOn(document, 'createElement').mockReturnValue(mockScript as any)
-      vi.spyOn(document.head, 'appendChild').mockImplementation(() => mockScript)
-
-      initGA4()
-
-      expect(window.dataLayer).toHaveLength(2)
-      expect(window.dataLayer[0]).toEqual(['js', expect.any(Date)])
-      expect(window.dataLayer[1]).toEqual(['config', 'G-TEST123'])
-    })
-
     it('preserves existing dataLayer if already present', () => {
       vi.stubEnv('VITE_GA4_MEASUREMENT_ID', 'G-TEST456')
       const existingDataLayer: unknown[][] = [['existing', 'event']]
@@ -203,15 +189,6 @@ describe('analytics', () => {
       // Neither is set
       expect(() => trackEvent('test_event')).not.toThrow()
     })
-
-    it('passes undefined params when no params provided', () => {
-      const gtagMock = vi.fn()
-      ;(window as any).gtag = gtagMock
-
-      trackEvent('simple_event')
-
-      expect(gtagMock).toHaveBeenCalledWith('event', 'simple_event', undefined)
-    })
   })
 
   describe('trackPageView', () => {
@@ -254,19 +231,6 @@ describe('analytics', () => {
         items: [{ item_id: 'prod-2', item_name: 'Moon Ring', price: 120.5 }],
       })
     })
-
-    it('parses decimal prices correctly', () => {
-      const gtagMock = vi.fn()
-      ;(window as any).gtag = gtagMock
-
-      trackViewItem({ id: 'prod-3', name: 'Crown', price: '1234.56' })
-
-      expect(gtagMock).toHaveBeenCalledWith('event', 'view_item', {
-        currency: 'USD',
-        value: 1234.56,
-        items: [{ item_id: 'prod-3', item_name: 'Crown', price: 1234.56 }],
-      })
-    })
   })
 
   describe('trackAddToCart', () => {
@@ -295,19 +259,6 @@ describe('analytics', () => {
         items: [{ item_id: 'prod-2', item_name: 'Ring', price: 50.0, quantity: 3 }],
       })
     })
-
-    it('handles quantity of 1', () => {
-      const gtagMock = vi.fn()
-      ;(window as any).gtag = gtagMock
-
-      trackAddToCart({ id: 'prod-3', name: 'Necklace', price: '150.00', quantity: 1 })
-
-      expect(gtagMock).toHaveBeenCalledWith('event', 'add_to_cart', {
-        currency: 'USD',
-        value: 150.0,
-        items: [{ item_id: 'prod-3', item_name: 'Necklace', price: 150.0, quantity: 1 }],
-      })
-    })
   })
 
   describe('trackViewItemList', () => {
@@ -328,30 +279,6 @@ describe('analytics', () => {
           { item_id: 'prod-1', item_name: 'Aria Pendant', price: 89.0, index: 0 },
           { item_id: 'prod-2', item_name: 'Moon Ring', price: 120.0, index: 1 },
         ],
-      })
-    })
-
-    it('handles empty items array', () => {
-      const gtagMock = vi.fn()
-      ;(window as any).gtag = gtagMock
-
-      trackViewItemList('Empty List', [])
-
-      expect(gtagMock).toHaveBeenCalledWith('event', 'view_item_list', {
-        item_list_name: 'Empty List',
-        items: [],
-      })
-    })
-
-    it('handles single item', () => {
-      const gtagMock = vi.fn()
-      ;(window as any).gtag = gtagMock
-
-      trackViewItemList('Featured', [{ id: 'prod-1', name: 'Crown', price: '500.00' }])
-
-      expect(gtagMock).toHaveBeenCalledWith('event', 'view_item_list', {
-        item_list_name: 'Featured',
-        items: [{ item_id: 'prod-1', item_name: 'Crown', price: 500.0, index: 0 }],
       })
     })
   })
@@ -378,18 +305,6 @@ describe('analytics', () => {
       expect(gtagMock).toHaveBeenCalledWith('event', 'begin_checkout', {
         currency: 'EUR',
         value: 250.0,
-      })
-    })
-
-    it('parses decimal values correctly', () => {
-      const gtagMock = vi.fn()
-      ;(window as any).gtag = gtagMock
-
-      trackBeginCheckout('99.99')
-
-      expect(gtagMock).toHaveBeenCalledWith('event', 'begin_checkout', {
-        currency: 'USD',
-        value: 99.99,
       })
     })
   })

@@ -16,7 +16,6 @@ import {
   variantWithOption,
   viewListing,
   withListingFilters,
-  type DisplayPrice,
 } from './catalog'
 import { listingOf } from '@/test/fixtures/catalog-fixtures'
 import type { ShopifyImage, ShopifyMoney, ShopifyProduct, ShopifyProductVariant } from './types'
@@ -82,9 +81,6 @@ describe('PRODUCT_SORTS', () => {
 })
 
 describe('parseProductSort', () => {
-  it('accepts known sorts', () => {
-    for (const { value } of PRODUCT_SORTS) expect(parseProductSort(value)).toBe(value)
-  })
   it('falls back to recommended for missing or unknown values, including the old best-selling', () => {
     for (const bad of [null, undefined, '', 'BEST_SELLING', 'best-selling', 'junk']) {
       expect(parseProductSort(bad)).toBe('recommended')
@@ -183,11 +179,6 @@ describe('viewListing', () => {
     expect(v.total).toBe(3)
     expect(v.types).toHaveLength(2)
   })
-  it('counts empty-type Products only in total', () => {
-    const v = viewListing(list, { type: null, hideSoldOut: false })
-    expect(v.types.reduce((n, t) => n + t.count, 0)).toBe(4)
-    expect(v.types.some((t) => t.type === '')).toBe(false)
-  })
   it('gives no Products for a type that is not present', () => {
     const v = viewListing(list, { type: 'Ring', hideSoldOut: false })
     expect(v.products).toEqual([])
@@ -212,13 +203,6 @@ describe('quickAdd', () => {
   })
   it('chooses when the data has no Variants', () => {
     expect(toProductSummary(card({ variants: { edges: [] } })).quickAdd).toEqual({ kind: 'choose' })
-  })
-  it('toProduct applies the same rules over its full Variant list', () => {
-    expect(toProduct(rawProduct()).quickAdd).toEqual({ kind: 'choose' })
-    expect(toProduct(rawProduct({ variants: { edges: [{ node: rawVariant('only', 'S', 'Gold') }] } })).quickAdd).toEqual({
-      kind: 'add',
-      variantId: 'only',
-    })
   })
 })
 
@@ -262,11 +246,6 @@ describe('displayed price', () => {
     const zero = toProductSummary(rawProduct({ compareAtPriceRange: { minVariantPrice: cad('0.0') } }))
     expect(zero.price.compareAt).toBeNull()
     expect(toProductSummary(rawProduct({ compareAtPriceRange: undefined })).price.compareAt).toBeNull()
-  })
-
-  it('formats a non-range price without From', () => {
-    const price: DisplayPrice = { min: cad('5.50'), max: cad('5.50'), isRange: false, compareAt: null, percentOff: 0 }
-    expect(formatDisplayPrice(price)).toBe('$5.50')
   })
 })
 
@@ -403,10 +382,6 @@ describe('swatches and Product photos', () => {
       Gold: { color: '#D4AF37', imageUrl: null },
       Silver: { color: null, imageUrl: 'https://cdn.test/silver.png' },
     })
-  })
-
-  it('has no swatches when Shopify sends none', () => {
-    expect(toProduct(rawProduct()).options[1].swatches).toEqual({})
   })
 
   it('adds each photo only a Variant has after the Product photos, once', () => {

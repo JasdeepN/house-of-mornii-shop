@@ -14,6 +14,9 @@ const OWN_LAYOUT: Record<string, string> = {
   'HealthPage.tsx': 'internal diagnostics page, development builds only',
 }
 
+/** Own-layout pages outside the Shopper-facing frame: no Container and no retired-styles check. */
+const INTERNAL_PAGES = new Set(['HealthPage.tsx'])
+
 /** Styles from the old design that must not come back into pages. */
 const RETIRED = [
   { pattern: /\bcontainer mx-auto\b/, use: 'PageShell or Container from @/components/layout/PageShell' },
@@ -40,22 +43,23 @@ describe('pages use the shared v1 page frame', () => {
     const source = readFileSync(join(PAGES_DIR, name), 'utf8')
 
     if (name in OWN_LAYOUT) {
-      it(`${name} has its own layout (${OWN_LAYOUT[name]})`, () => {
-        if (name !== 'HealthPage.tsx') {
+      if (!INTERNAL_PAGES.has(name)) {
+        it(`${name} has its own layout (${OWN_LAYOUT[name]}) but still uses the shared Container`, () => {
           expect(source, `${name} should still use the shared Container or PageShell`).toMatch(
             /from '@\/components\/(layout\/PageShell|home\/)/,
           )
-        }
+        })
+      }
+    } else {
+      it(`${name} renders inside PageShell`, () => {
+        expect(
+          usesFrame(source),
+          `${name} must render inside <PageShell> from @/components/layout/PageShell (or ProductListingLayout for product grids)`,
+        ).toBe(true)
       })
-      continue
     }
 
-    it(`${name} renders inside PageShell`, () => {
-      expect(
-        usesFrame(source),
-        `${name} must render inside <PageShell> from @/components/layout/PageShell (or ProductListingLayout for product grids)`,
-      ).toBe(true)
-    })
+    if (INTERNAL_PAGES.has(name)) continue
 
     it(`${name} uses no retired styles`, () => {
       for (const { pattern, use } of RETIRED) {

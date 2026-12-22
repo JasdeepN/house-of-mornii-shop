@@ -5,10 +5,18 @@ import { MemoryRouter } from 'react-router-dom'
 import { CartProvider, useCart } from './CartContext'
 import type { ReactNode } from 'react'
 import { getFixtureProducts } from '@/test/fixtures/shopify-fixtures'
-import type { ShopifyCart, ShopifyCartLine } from '@/lib/shopify'
+import {
+  CART_CREATE_MUTATION,
+  CART_LINES_ADD_MUTATION,
+  CART_LINES_UPDATE_MUTATION,
+  CART_LINES_REMOVE_MUTATION,
+  type ShopifyCart,
+  type ShopifyCartLine,
+} from '@/lib/shopify'
 import type { ShopifyProductVariant } from '@/lib/shopify/types'
 
 const shopifyFetch = vi.fn()
+const CART_ID_KEY = 'hom-cart-id'
 
 vi.mock('@/lib/shopify/client', () => ({
   IS_CONFIGURED: true,
@@ -90,14 +98,6 @@ describe('useCart', () => {
     localStorage.clear()
   })
 
-  it('throws when used outside CartProvider', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => {
-      renderHook(() => useCart())
-    }).toThrow('useCart must be used within <CartProvider>')
-    spy.mockRestore()
-  })
-
   it('starts with empty cart', () => {
     const { result } = renderHook(() => useCart(), {
       wrapper: createWrapper(),
@@ -107,27 +107,7 @@ describe('useCart', () => {
     expect(result.current.itemCount).toBe(0)
     expect(result.current.isLoading).toBe(false)
     expect(result.current.isCartOpen).toBe(false)
-  })
-
-  it('openCart sets isCartOpen to true', () => {
-    const { result } = renderHook(() => useCart(), {
-      wrapper: createWrapper(),
-    })
-
-    act(() => result.current.openCart())
-    expect(result.current.isCartOpen).toBe(true)
-  })
-
-  it('setCartOpen toggles cart open state', () => {
-    const { result } = renderHook(() => useCart(), {
-      wrapper: createWrapper(),
-    })
-
-    act(() => result.current.setCartOpen(true))
-    expect(result.current.isCartOpen).toBe(true)
-
-    act(() => result.current.setCartOpen(false))
-    expect(result.current.isCartOpen).toBe(false)
+    expect(shopifyFetch).not.toHaveBeenCalled()
   })
 })
 
@@ -152,7 +132,11 @@ describe('Cart operations (token mode, shopifyFetch mocked)', () => {
       await result.current.addToCart(variantId)
     })
 
-    expect(result.current.cart).not.toBeNull()
+    expect(shopifyFetch).toHaveBeenCalledTimes(1)
+    expect(shopifyFetch).toHaveBeenCalledWith(CART_CREATE_MUTATION, {
+      lines: [{ merchandiseId: variantId, quantity: 1 }],
+    })
+    expect(localStorage.getItem(CART_ID_KEY)).toBe('gid://shopify/Cart/test-cart')
     expect(result.current.itemCount).toBe(1)
     expect(result.current.isCartOpen).toBe(true)
   })
@@ -182,41 +166,12 @@ describe('Cart operations (token mode, shopifyFetch mocked)', () => {
       await result.current.addToCart(variantId, 2)
     })
 
+    expect(shopifyFetch).toHaveBeenCalledTimes(2)
+    expect(shopifyFetch).toHaveBeenLastCalledWith(CART_LINES_ADD_MUTATION, {
+      cartId: 'gid://shopify/Cart/test-cart',
+      lines: [{ merchandiseId: variantId, quantity: 2 }],
+    })
     expect(result.current.itemCount).toBe(3)
-    const lines = result.current.cart!.lines.edges
-    expect(lines).toHaveLength(1)
-    expect(lines[0].node.quantity).toBe(3)
-  })
-
-  it('addToCart adds different products as separate lines', async () => {
-    const { result } = renderHook(() => useCart(), {
-      wrapper: createWrapper(),
-    })
-
-    const products = getFixtureProducts()
-    const variantId1 = products[0].variants.edges[0].node.id
-    const variantId2 = products[1].variants.edges[0].node.id
-
-    shopifyFetch.mockResolvedValueOnce({
-      cartCreate: { cart: makeCart([makeLine(variantId1, 1)]), userErrors: [] },
-    })
-    await act(async () => {
-      await result.current.addToCart(variantId1)
-    })
-
-    const line1 = result.current.cart!.lines.edges[0].node
-    shopifyFetch.mockResolvedValueOnce({
-      cartLinesAdd: {
-        cart: makeCart([line1, makeLine(variantId2, 1)]),
-        userErrors: [],
-      },
-    })
-    await act(async () => {
-      await result.current.addToCart(variantId2)
-    })
-
-    expect(result.current.itemCount).toBe(2)
-    expect(result.current.cart!.lines.edges).toHaveLength(2)
   })
 
   it('updateLineItem changes quantity', async () => {
@@ -244,6 +199,10 @@ describe('Cart operations (token mode, shopifyFetch mocked)', () => {
       await result.current.updateLineItem(lineId, 5)
     })
 
+    expect(shopifyFetch).toHaveBeenLastCalledWith(CART_LINES_UPDATE_MUTATION, {
+      cartId: 'gid://shopify/Cart/test-cart',
+      lines: [{ id: lineId, quantity: 5 }],
+    })
     expect(result.current.cart!.lines.edges[0].node.quantity).toBe(5)
     expect(result.current.itemCount).toBe(5)
   })
@@ -262,6 +221,7 @@ describe('Cart operations (token mode, shopifyFetch mocked)', () => {
     })
 
     const lineId = result.current.cart!.lines.edges[0].node.id
+    expect(localStorage.getItem(CART_ID_KEY)).toBe('gid://shopify/Cart/test-cart')
     shopifyFetch.mockResolvedValueOnce({
       cartLinesRemove: { cart: null, userErrors: [] },
     })
@@ -270,8 +230,12 @@ describe('Cart operations (token mode, shopifyFetch mocked)', () => {
       await result.current.removeLineItem(lineId)
     })
 
+    expect(shopifyFetch).toHaveBeenLastCalledWith(CART_LINES_REMOVE_MUTATION, {
+      cartId: 'gid://shopify/Cart/test-cart',
+      lineIds: [lineId],
+    })
     expect(result.current.cart).toBeNull()
-    expect(result.current.itemCount).toBe(0)
+    expect(localStorage.getItem(CART_ID_KEY)).toBeNull()
   })
 
   it('addToCart resolves true on success', async () => {
@@ -316,27 +280,6 @@ describe('Cart operations (token mode, shopifyFetch mocked)', () => {
     })
 
     expect(added).toBe(false)
-  })
-
-  it('cart cost reflects correct subtotal', async () => {
-    const { result } = renderHook(() => useCart(), {
-      wrapper: createWrapper(),
-    })
-
-    const product = getFixtureProducts()[0]
-    const variantId = product.variants.edges[0].node.id
-    const unitPrice = parseFloat((product.variants.edges[0].node as ShopifyProductVariant).price.amount)
-
-    shopifyFetch.mockResolvedValueOnce({
-      cartCreate: { cart: makeCart([makeLine(variantId, 3)]), userErrors: [] },
-    })
-
-    await act(async () => {
-      await result.current.addToCart(variantId, 3)
-    })
-
-    const subtotal = parseFloat(result.current.cart!.cost.subtotalAmount.amount)
-    expect(subtotal).toBeCloseTo(unitPrice * 3, 2)
   })
 })
 

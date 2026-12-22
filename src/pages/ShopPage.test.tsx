@@ -173,7 +173,11 @@ describe('ShopPage', () => {
     shopifyFetch.mockRejectedValue(new Error('Network request failed'))
     renderShop()
 
-    expect(await screen.findByText(/unable|network|connect|try again/i)).toBeInTheDocument()
+    // A plain Error is not a StorefrontError, so it shows the 'unknown' copy from the error registry.
+    expect(await screen.findByText('An unexpected error occurred. Please try again later.')).toBeInTheDocument()
+    expect(screen.queryByText(/^\d+ products$/)).not.toBeInTheDocument()
+    const productLinks = screen.queryAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/products/'))
+    expect(productLinks).toHaveLength(0)
   })
 
   it('tracks the first 12 shown Products once and not again on a rerender', async () => {

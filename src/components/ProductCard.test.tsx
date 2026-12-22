@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen } from '@testing-library/react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { renderWithRouter, userEvent } from '@/test/utils'
 import { ProductCard } from './ProductCard'
 import { fixtureProductWithPrices, listingOf } from '@/test/fixtures/catalog-fixtures'
@@ -70,12 +71,23 @@ describe('ProductCard', () => {
     expect(screen.getByText(/20%/)).toBeInTheDocument()
   })
 
-  it('links to the Product and remembers the list it came from', () => {
+  it('links to the Product and remembers the list it came from', async () => {
     const [product] = listingOf([{ id: 'a', type: 'Necklace', available: true }])
-    renderWithRouter(<ProductCard product={product} />, { initialEntries: ['/shop?type=Necklace'] })
+    function ProductRoute() {
+      const { pathname, state } = useLocation()
+      return <p data-testid="product-route">{`${pathname} from ${(state as { from?: string } | null)?.from}`}</p>
+    }
+    renderWithRouter(
+      <Routes>
+        <Route path="/shop" element={<ProductCard product={product} />} />
+        <Route path="/products/:handle" element={<ProductRoute />} />
+      </Routes>,
+      { initialEntries: ['/shop?type=Necklace'] },
+    )
 
-    expect(screen.getByTestId('product-card')).toHaveAttribute('href', '/products/a')
-    expect(screen.getByText('Necklace')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('product-card'))
+
+    expect(screen.getByTestId('product-route')).toHaveTextContent('/products/a from /shop?type=Necklace')
   })
 
   it('marks a sold-out Product and disables the + button', () => {
@@ -95,14 +107,6 @@ describe('ProductCard', () => {
 
     expect(addToCart).toHaveBeenCalledWith('a-v1')
     expect(openCart).toHaveBeenCalled()
-  })
-
-  it('tracks the quick add and opens the Cart only when the add succeeds', async () => {
-    const [product] = listingOf([{ id: 'a', type: '', available: true }])
-    renderWithRouter(<ProductCard product={product} />)
-
-    await userEvent.click(screen.getByRole('button', { name: `Quick add ${product.title}` }))
-
     expect(trackAddToCart).toHaveBeenCalledTimes(1)
   })
 

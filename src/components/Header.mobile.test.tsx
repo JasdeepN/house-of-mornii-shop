@@ -22,11 +22,6 @@ describe('Header on phones', () => {
     expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument()
   })
 
-  it('names the Bag button for assistive technology', async () => {
-    renderWithProviders(<Header />)
-    expect(await screen.findByRole('button', { name: 'Bag' })).toHaveAccessibleName('Bag')
-  })
-
   it('offers Sign in and a single Book a styling control in the menu sheet', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Header />)

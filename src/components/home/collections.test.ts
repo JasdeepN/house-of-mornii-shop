@@ -3,7 +3,7 @@ import { fixtureProductSummaries } from '@/test/fixtures/catalog-fixtures'
 import type { ProductSummary } from '@/lib/shopify'
 import { findNamedCollection, pickCollectionPieces } from './collections'
 
-const base = fixtureProductSummaries[0]
+const base = fixtureProductSummaries()[0]
 const piece = (handle: string, title: string): ProductSummary => ({ ...base, handle, title })
 
 describe('pickCollectionPieces', () => {

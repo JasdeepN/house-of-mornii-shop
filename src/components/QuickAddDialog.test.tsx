@@ -72,9 +72,10 @@ describe('QuickAddDialog', () => {
     expect(addToCart).toHaveBeenCalledWith('v-small')
     await vi.waitFor(() => expect(openCart).toHaveBeenCalled())
     expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(trackAddToCart).toHaveBeenCalledTimes(1)
   })
 
-  it('tracks the add and opens the Cart only when the add succeeds', async () => {
+  it('does not track or open the Cart when the add fails', async () => {
     addToCart.mockResolvedValue(false)
     renderWithRouter(<QuickAddDialog product={summary} open onOpenChange={() => {}} />)
 
@@ -83,14 +84,6 @@ describe('QuickAddDialog', () => {
     await vi.waitFor(() => expect(addToCart).toHaveBeenCalledWith('v-small'))
     expect(trackAddToCart).not.toHaveBeenCalled()
     expect(openCart).not.toHaveBeenCalled()
-  })
-
-  it('tracks a successful add', async () => {
-    renderWithRouter(<QuickAddDialog product={summary} open onOpenChange={() => {}} />)
-
-    await userEvent.click(await screen.findByRole('button', { name: /Small/ }))
-
-    await vi.waitFor(() => expect(trackAddToCart).toHaveBeenCalledTimes(1))
   })
 
   it('shows an error when the Product fails to load', async () => {

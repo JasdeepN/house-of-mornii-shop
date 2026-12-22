@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { validateEnv } from './env-schema'
 
 describe('env-schema', () => {
   const originalDomain = process.env.VITE_SHOPIFY_STORE_DOMAIN
@@ -68,27 +67,6 @@ describe('env-schema', () => {
       expect(result.errors).toHaveLength(2)
       expect(result.errors).toContain('VITE_SHOPIFY_STORE_DOMAIN is required')
       expect(result.errors).toContain('VITE_SHOPIFY_STOREFRONT_TOKEN is required')
-    })
-
-    it('always returns mode "token" regardless of errors', async () => {
-      vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', '')
-      vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', '')
-
-      const { validateEnv } = await import('./env-schema')
-      const result = validateEnv()
-
-      expect(result.mode).toBe('token')
-    })
-
-    it('accepts optional env vars without errors', async () => {
-      vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', 'test-store.myshopify.com')
-      vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', 'test-token')
-
-      const { validateEnv } = await import('./env-schema')
-      const result = validateEnv()
-
-      expect(result.mode).toBe('token')
-      expect(result.errors).toEqual([])
     })
   })
 })

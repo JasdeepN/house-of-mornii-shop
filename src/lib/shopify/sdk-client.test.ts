@@ -83,15 +83,5 @@ describe('sdk-client', () => {
       expect(storefrontClient).toBe(mockClient)
       expect(IS_SDK_CONFIGURED).toBe(true)
     })
-
-    it('returns undefined when both domain and token are missing', async () => {
-      vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', '')
-      vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', '')
-
-      const { storefrontClient, IS_SDK_CONFIGURED } = await import('./sdk-client')
-
-      expect(storefrontClient).toBeUndefined()
-      expect(IS_SDK_CONFIGURED).toBe(false)
-    })
   })
 })

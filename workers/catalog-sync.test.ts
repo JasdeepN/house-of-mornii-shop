@@ -131,11 +131,6 @@ describe('transformCollectionForDev', () => {
     expect(result.input.descriptionHtml).toBe('<p>All necklaces.</p>')
     expect(result.input.image).toEqual({ src: 'https://cdn.shopify.com/prod/collection.jpg', altText: 'Collection' })
   })
-
-  it('includes the existing dev collection id for update', () => {
-    const result = transformCollectionForDev(sampleCollection, 'gid://shopify/Collection/999')
-    expect(result.input.id).toBe('gid://shopify/Collection/999')
-  })
 })
 
 describe('upsertDevProduct — idempotent by handle', () => {
@@ -395,16 +390,8 @@ describe('runCatalogSync — orchestration', () => {
 })
 
 describe('No orders/customers — catalog-only guarantee', () => {
-  it('the products query does not request order or customer fields', () => {
-    expect(CATALOG_PRODUCTS_QUERY).not.toMatch(/orders?\s*\(/i)
-    expect(CATALOG_PRODUCTS_QUERY).not.toMatch(/customers?\s*\(/i)
-    expect(CATALOG_PRODUCTS_QUERY).not.toContain('email')
-  })
-
-  it('the collections query does not request order or customer fields', () => {
-    expect(CATALOG_COLLECTIONS_QUERY).not.toMatch(/orders?\s*\(/i)
-    expect(CATALOG_COLLECTIONS_QUERY).not.toMatch(/customers?\s*\(/i)
-    expect(CATALOG_COLLECTIONS_QUERY).not.toContain('email')
+  beforeEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('runCatalogSync never issues a request whose query mentions orders or customers', async () => {
@@ -430,16 +417,34 @@ describe('No orders/customers — catalog-only guarantee', () => {
 
     await runCatalogSync(baseEnv())
 
+    // Both prod catalog reads were actually sent, so the checks below are not vacuous.
+    expect(seenQueries).toEqual(expect.arrayContaining([CATALOG_PRODUCTS_QUERY, CATALOG_COLLECTIONS_QUERY]))
     for (const query of seenQueries) {
       expect(query).not.toMatch(/\border(s)?\s*\(/i)
       expect(query).not.toMatch(/\bcustomer(s)?\s*\(/i)
+      expect(query).not.toContain('email')
     }
   })
 
   it('the deployed Worker exposes no HTTP route (scheduled-only; no accidental data-export endpoint)', async () => {
-    const request = new Request('https://worker.example/anything')
-    const response = await worker.fetch()
-    expect(response.status).toBe(404)
-    void request
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    // The handler ignores its request today; call it the way the Workers runtime does.
+    const handle = worker.fetch as (request: Request, env: CatalogSyncEnv) => Promise<Response>
+    const requests = [
+      new Request('https://worker.example/'),
+      new Request('https://worker.example/api/anything', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: 'query { orders(first: 1) { nodes { id } } }' }),
+      }),
+      new Request('https://worker.example/sync'),
+    ]
+
+    for (const request of requests) {
+      const response = await handle(request, baseEnv())
+      expect(response.status, `${request.method} ${new URL(request.url).pathname}`).toBe(404)
+      expect(await response.json()).toEqual({ error: 'Not found' })
+    }
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })

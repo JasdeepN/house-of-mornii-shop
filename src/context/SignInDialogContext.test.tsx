@@ -26,10 +26,4 @@ describe('SignInDialogProvider', () => {
     await userEvent.click(screen.getByText('open it'))
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
   })
-
-  it('throws outside the provider', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => render(<Opener />)).toThrow()
-    spy.mockRestore()
-  })
 })

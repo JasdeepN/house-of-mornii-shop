@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { withRetry, type RetryConfig } from './retry'
+import { withRetry } from './retry'
 
 describe('withRetry', () => {
   beforeEach(() => {
@@ -49,30 +49,13 @@ describe('withRetry', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
-  it('retries on retryable HTTP status codes', async () => {
-    const retryableError = new Error('Server error') as Error & { statusCode: number }
-    retryableError.statusCode = 503
-
-    const fn = vi
-      .fn()
-      .mockRejectedValueOnce(retryableError)
-      .mockResolvedValueOnce('ok')
-
-    const promise = withRetry(fn, { initialDelayMs: 10 })
-    await vi.runAllTimersAsync()
-    const result = await promise
-
-    expect(result).toBe('ok')
-    expect(fn).toHaveBeenCalledTimes(2)
-  })
-
-  it('does not retry on non-retryable HTTP status codes', async () => {
-    const nonRetryableError = new Error('Bad request') as Error & { statusCode: number }
-    nonRetryableError.statusCode = 400
+  it.each([400, 401, 404])('does not retry on non-retryable HTTP status %i', async (status) => {
+    const nonRetryableError = new Error(`Status ${status}`) as Error & { statusCode: number }
+    nonRetryableError.statusCode = status
 
     const fn = vi.fn().mockRejectedValue(nonRetryableError)
 
-    await expect(withRetry(fn, { initialDelayMs: 10 })).rejects.toThrow('Bad request')
+    await expect(withRetry(fn, { initialDelayMs: 10 })).rejects.toThrow(`Status ${status}`)
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
@@ -96,16 +79,21 @@ describe('withRetry', () => {
   it('uses exponential backoff with multiplier', async () => {
     const fn = vi.fn().mockRejectedValue(new TypeError('Network error'))
 
-    const promise = withRetry(fn, { maxAttempts: 3, initialDelayMs: 100, multiplier: 2 })
+    // Delays: 100ms, then 100 * 3 = 300ms. A flat or fixed-x2 delay retries earlier.
+    const promise = withRetry(fn, { maxAttempts: 3, initialDelayMs: 100, multiplier: 3 })
     const assertion = expect(promise).rejects.toThrow('Network error')
 
-    // First attempt fails, should wait 100ms
-    await vi.advanceTimersByTimeAsync(100)
-    // Second attempt fails, should wait 200ms
-    await vi.advanceTimersByTimeAsync(200)
+    await vi.advanceTimersByTimeAsync(99)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(299)
+    expect(fn).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fn).toHaveBeenCalledTimes(3)
 
     await assertion
-    expect(fn).toHaveBeenCalledTimes(3)
   })
 
   it('caps delay at maxDelayMs', async () => {
@@ -130,22 +118,21 @@ describe('withRetry', () => {
     expect(fn).toHaveBeenCalledTimes(4)
   })
 
-  it('uses default config when no config provided', async () => {
-    const fn = vi.fn().mockResolvedValue('ok')
-
-    const result = await withRetry(fn)
-
-    expect(result).toBe('ok')
-  })
-
   it('merges partial config with defaults', async () => {
-    const fn = vi.fn().mockResolvedValue('ok')
+    const fn = vi.fn().mockRejectedValue(new TypeError('Network error'))
 
-    const promise = withRetry(fn, { maxAttempts: 5 })
-    await vi.runAllTimersAsync()
-    const result = await promise
+    // Only maxAttempts is given; the default initial delay (500ms) still applies.
+    const promise = withRetry(fn, { maxAttempts: 2 })
+    const assertion = expect(promise).rejects.toThrow('Network error')
 
-    expect(result).toBe('ok')
+    await vi.advanceTimersByTimeAsync(499)
+    expect(fn).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+
+    await assertion
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fn).toHaveBeenCalledTimes(2)
   })
 
   it('retries on 408 status code', async () => {
@@ -201,37 +188,10 @@ describe('withRetry', () => {
     }
   })
 
-  it('does not retry on 401 status code', async () => {
-    const error = new Error('Unauthorized') as Error & { statusCode: number }
-    error.statusCode = 401
-
-    const fn = vi.fn().mockRejectedValue(error)
-
-    await expect(withRetry(fn, { initialDelayMs: 10 })).rejects.toThrow('Unauthorized')
-    expect(fn).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not retry on 404 status code', async () => {
-    const error = new Error('Not found') as Error & { statusCode: number }
-    error.statusCode = 404
-
-    const fn = vi.fn().mockRejectedValue(error)
-
-    await expect(withRetry(fn, { initialDelayMs: 10 })).rejects.toThrow('Not found')
-    expect(fn).toHaveBeenCalledTimes(1)
-  })
-
   it('handles non-Error throwables', async () => {
     const fn = vi.fn().mockRejectedValue('string error')
 
     await expect(withRetry(fn, { initialDelayMs: 10 })).rejects.toBe('string error')
-    expect(fn).toHaveBeenCalledTimes(1)
-  })
-
-  it('handles errors without statusCode property', async () => {
-    const fn = vi.fn().mockRejectedValue(new Error('Generic error'))
-
-    await expect(withRetry(fn, { initialDelayMs: 10 })).rejects.toThrow('Generic error')
     expect(fn).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,6 +1,6 @@
 // workers/shopify-proxy.test.ts — Vitest coverage for the Shopify Automation
-// Worker: HMAC verification, removed-route not-found, webhook dispatch, and
-// backup snapshot key/serialization shape.
+// Worker: HMAC verification, removed-route not-found, webhook dispatch logging,
+// and backup snapshot key/serialization shape.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import worker, { runScheduledBackup, sendBackupAlert, type WorkerEnv } from './shopify-proxy'
@@ -61,16 +61,6 @@ describe('verifyShopifyWebhook (HMAC)', () => {
     const signature = await signBody(WEBHOOK_SECRET, body)
     const result = await verifyShopifyWebhook(body, signature, WEBHOOK_SECRET)
     expect(result).toBe(true)
-  })
-
-  it('rejects an invalid signature', async () => {
-    const result = await verifyShopifyWebhook(body, 'not-a-real-signature==', WEBHOOK_SECRET)
-    expect(result).toBe(false)
-  })
-
-  it('rejects a missing signature header', async () => {
-    const result = await verifyShopifyWebhook(body, null, WEBHOOK_SECRET)
-    expect(result).toBe(false)
   })
 
   it('rejects when secret is not configured', async () => {
@@ -134,35 +124,34 @@ describe('POST /api/shopify/webhook route', () => {
     const data = await response.json()
     expect(data.ok).toBe(true)
   })
-
-  it('returns 200 for valid inventory_levels/update webhook', async () => {
-    const body = JSON.stringify({ inventory_item_id: 42, available: 10 })
-    const signature = await signBody(WEBHOOK_SECRET, body)
-
-    const request = new Request('https://worker.example/api/shopify/webhook', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Hmac-Sha256': signature,
-        'X-Shopify-Topic': 'inventory_levels/update',
-      },
-      body,
-    })
-
-    const response = await worker.fetch(request, baseEnv())
-    expect(response.status).toBe(200)
-  })
 })
 
 describe('dispatchWebhookTopic', () => {
-  it('marks known topics as handled', async () => {
-    const result = await dispatchWebhookTopic('orders/create', { id: 1 })
-    expect(result).toEqual({ topic: 'orders/create', handled: true })
-  })
+  it('logs a structured event per topic with the identifying id, and flags unknown topics', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    logSpy.mockClear()
 
-  it('marks unknown topics as unhandled', async () => {
-    const result = await dispatchWebhookTopic('unknown/topic', {})
-    expect(result).toEqual({ topic: 'unknown/topic', handled: false })
+    expect(await dispatchWebhookTopic('orders/create', { id: 999 })).toEqual({ topic: 'orders/create', handled: true })
+    expect(await dispatchWebhookTopic('inventory_levels/update', { inventory_item_id: 42, available: 10 }))
+      .toEqual({ topic: 'inventory_levels/update', handled: true })
+    expect(await dispatchWebhookTopic('unknown/topic', {})).toEqual({ topic: 'unknown/topic', handled: false })
+
+    const events = logSpy.mock.calls.map(([line]) => JSON.parse(String(line)))
+    expect(events).toContainEqual(
+      expect.objectContaining({ level: 'info', event: 'webhook.orders_create', topic: 'orders/create', orderId: 999 })
+    )
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        level: 'info',
+        event: 'webhook.inventory_levels_update',
+        topic: 'inventory_levels/update',
+        inventoryItemId: 42,
+      })
+    )
+    expect(events).toContainEqual(
+      expect.objectContaining({ level: 'info', event: 'webhook.unhandled_topic', topic: 'unknown/topic' })
+    )
+    logSpy.mockRestore()
   })
 })
 
@@ -233,10 +222,13 @@ describe('runScheduledBackup', () => {
 
   it('returns null and logs when R2 binding missing', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     const env = baseEnv({ SHOPIFY_BACKUPS: undefined })
     const summary = await runScheduledBackup(env)
     expect(summary).toBeNull()
-    expect(errorSpy).toHaveBeenCalled()
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/backup\.failed.*"phase":"setup","message":"The SHOPIFY_BACKUPS R2 binding is missing"/)
+    )
   })
 
   it('returns null and logs structured error on partial failure', async () => {

@@ -60,20 +60,13 @@ describe('shopifyFetch', () => {
     vi.restoreAllMocks()
   })
 
-  it('throws at module load time when credentials missing (no demo mode)', async () => {
-    vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', '')
-    await expect(import('./client')).rejects.toThrow(
-      'VITE_SHOPIFY_STORE_DOMAIN is not set',
-    )
-  })
-
-  it('makes a POST request to the correct endpoint in token mode', async () => {
+  it('sends the query and variables to the Storefront client and returns response.data', async () => {
     vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', 'test-store.myshopify.com')
     vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', 'test-token-123')
 
-    // Mock the SDK client's request method
     const mockRequest = vi.fn().mockResolvedValue({
       data: { shop: { name: 'Test' } },
+      extensions: { cost: 1 },
     })
     vi.doMock('./sdk-client', () => ({
       storefrontClient: { request: mockRequest },
@@ -81,24 +74,12 @@ describe('shopifyFetch', () => {
     }))
 
     const { shopifyFetch } = await import('./client')
-    const result = await shopifyFetch('{ shop { name } }')
+    const query = 'query Shop($handle: String!) { shop { name } }'
+    const result = await shopifyFetch(query, { handle: 'ring', first: 4 })
 
+    expect(mockRequest).toHaveBeenCalledTimes(1)
+    expect(mockRequest).toHaveBeenCalledWith(query, { variables: { handle: 'ring', first: 4 } })
     expect(result).toEqual({ shop: { name: 'Test' } })
-  })
-
-  it('throws "Unexpected storefront mode" when SDK is undefined in token mode', async () => {
-    vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', 'test-store.myshopify.com')
-    vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', 'test-token-123')
-
-    vi.doMock('./sdk-client', () => ({
-      storefrontClient: undefined,
-      IS_SDK_CONFIGURED: false,
-    }))
-
-    const { shopifyFetch } = await import('./client')
-    await expect(shopifyFetch('{ shop { name } }')).rejects.toThrow(
-      'Unexpected storefront mode',
-    )
   })
 
   it('throws StorefrontError with not_found on GraphQL errors containing "not found" (SDK)', async () => {
@@ -143,51 +124,7 @@ describe('shopifyFetch', () => {
     expect(err.category).toBe('query_error')
     expect(err.message).toContain('Internal server error')
   })
-  
-  describe('withRetry', () => {
-    it('returns immediately on success', async () => {
-      const { withRetry } = await import('./retry')
-      const result = await withRetry(async () => 'success')
-      expect(result).toBe('success')
-    })
-  
-    it('retries on TypeError and eventually succeeds', async () => {
-      const { withRetry } = await import('./retry')
-      let attempts = 0
-      const fn = async () => {
-        attempts++
-        if (attempts < 3) throw new TypeError('Network error')
-        return 'recovered'
-      }
-      const result = await withRetry(fn, { maxAttempts: 3 })
-      expect(result).toBe('recovered')
-      expect(attempts).toBe(3)
-    })
-  
-    it('throws after maxAttempts exhausted', async () => {
-      const { withRetry } = await import('./retry')
-      let attempts = 0
-      const fn = async () => {
-        attempts++
-        throw new TypeError('Persistent error')
-      }
-      await expect(withRetry(fn, { maxAttempts: 2 })).rejects.toThrow('Persistent error')
-      expect(attempts).toBe(2)
-    })
-  
-    it('does not retry on non-retryable Error', async () => {
-      const { withRetry } = await import('./retry')
-      let attempts = 0
-      const fn = async () => {
-        attempts++
-        const err = new Error('Query error') as Error & { statusCode?: number }
-        err.statusCode = 400
-        throw err
-      }
-      await expect(withRetry(fn, { maxAttempts: 3 })).rejects.toThrow('Query error')
-      expect(attempts).toBe(1)
-    })
-  })
+
   it('retries on network error (TypeError)', async () => {
     vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', 'test-store.myshopify.com')
     vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', 'test-token-123')

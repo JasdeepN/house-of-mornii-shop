@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import mailbox, { findCode, CODE_KEY, CODE_TTL_SECONDS, type InboundEmail } from './e2e-mailbox'
+import mailbox, { findCode, CODE_KEY, type InboundEmail } from './e2e-mailbox'
 
 const ADDRESS = 'hom-e2e@notify.houseofmornii.com'
 
@@ -52,7 +52,7 @@ describe('email() handler', () => {
 
     await mailbox.email(message(ADDRESS, raw), e)
 
-    expect(put).toHaveBeenCalledWith(CODE_KEY, expect.any(String), { expirationTtl: CODE_TTL_SECONDS })
+    expect(put).toHaveBeenCalledWith(CODE_KEY, expect.any(String), { expirationTtl: 600 })
     const stored = JSON.parse(put.mock.calls[0][1])
     expect(stored).toMatchObject({ code: '741852', from: 'mailer@shopify.com' })
     expect(Date.parse(stored.receivedAt)).not.toBeNaN()

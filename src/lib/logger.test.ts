@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import logger, { type LogContext, type LogEntry, type ChildLogger, type ILogger } from './logger'
+import logger, { type LogContext } from './logger'
 
 describe('logger', () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>
@@ -14,6 +14,7 @@ describe('logger', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
   })
 
   describe('logger.error', () => {
@@ -44,11 +45,23 @@ describe('logger', () => {
       expect(output).toContain('userId')
     })
 
-    it('includes stack trace in dev mode', () => {
-      logger.error('Error with stack')
+    it('logs one line of JSON with no stack trace in production', async () => {
+      vi.stubEnv('DEV', false)
+      vi.stubEnv('PROD', true)
+      vi.resetModules()
+      const { logger: prodLogger } = await import('./logger')
+
+      prodLogger.error('Checkout failed', { component: 'CartPage' })
 
       const output = consoleErrorSpy.mock.calls[0][0] as string
-      expect(output).toContain('Stack trace')
+      const entry = JSON.parse(output)
+      expect(entry).toEqual({
+        timestamp: expect.any(String),
+        level: 'error',
+        message: 'Checkout failed',
+        context: { component: 'CartPage' },
+      })
+      expect(output).not.toContain('Stack trace')
     })
   })
 
@@ -61,14 +74,6 @@ describe('logger', () => {
       expect(output).toContain('Test warning message')
       expect(output).toContain('[WARN]')
     })
-
-    it('includes context in the output', () => {
-      const context: LogContext = { component: 'TestComponent' }
-      logger.warn('Warning with context', context)
-
-      const output = consoleWarnSpy.mock.calls[0][0] as string
-      expect(output).toContain('TestComponent')
-    })
   })
 
   describe('logger.info', () => {
@@ -80,26 +85,9 @@ describe('logger', () => {
       expect(output).toContain('Test info message')
       expect(output).toContain('[INFO]')
     })
-
-    it('includes context in the output', () => {
-      const context: LogContext = { component: 'TestComponent' }
-      logger.info('Info with context', context)
-
-      const output = consoleLogSpy.mock.calls[0][0] as string
-      expect(output).toContain('TestComponent')
-    })
   })
 
   describe('logger.child', () => {
-    it('returns a ChildLogger with pre-populated context', () => {
-      const context: LogContext = { component: 'ChildComponent' }
-      const child = logger.child(context)
-
-      expect(child).toHaveProperty('error')
-      expect(child).toHaveProperty('warn')
-      expect(child).toHaveProperty('info')
-    })
-
     it('child.error calls logger.error with parent context', () => {
       const child = logger.child({ component: 'ChildComponent' })
       child.error('Child error')
@@ -108,44 +96,6 @@ describe('logger', () => {
       const output = consoleErrorSpy.mock.calls[0][0] as string
       expect(output).toContain('ChildComponent')
       expect(output).toContain('Child error')
-    })
-
-    it('child.warn calls logger.warn with parent context', () => {
-      const child = logger.child({ component: 'ChildComponent' })
-      child.warn('Child warning')
-
-      expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
-      const output = consoleWarnSpy.mock.calls[0][0] as string
-      expect(output).toContain('ChildComponent')
-      expect(output).toContain('Child warning')
-    })
-
-    it('child.info calls logger.info with parent context', () => {
-      const child = logger.child({ component: 'ChildComponent' })
-      child.info('Child info')
-
-      expect(consoleLogSpy).toHaveBeenCalledTimes(1)
-      const output = consoleLogSpy.mock.calls[0][0] as string
-      expect(output).toContain('ChildComponent')
-      expect(output).toContain('Child info')
-    })
-
-    it('child methods pass metadata through', () => {
-      const child = logger.child({ component: 'ChildComponent' })
-      child.error('Child error', { userId: '456' })
-
-      const output = consoleErrorSpy.mock.calls[0][0] as string
-      expect(output).toContain('userId')
-    })
-  })
-
-  describe('default export', () => {
-    it('is the logger instance', () => {
-      expect(logger).toBeDefined()
-      expect(logger).toHaveProperty('error')
-      expect(logger).toHaveProperty('warn')
-      expect(logger).toHaveProperty('info')
-      expect(logger).toHaveProperty('child')
     })
   })
 })

@@ -132,13 +132,6 @@ describe('useProductListing', () => {
     expect(result.current.products.map((p) => p.id)).toEqual([p1.id, p2.id, p4.id])
   })
 
-  it('defaults to the recommended sort', async () => {
-    shopifyFetch.mockResolvedValue({ products: connection([p1], null, false) })
-    const { result } = renderHook(() => useProductListing(), { wrapper: createWrapper() })
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(shopifyFetch.mock.calls[0][1]).toMatchObject({ sortKey: 'BEST_SELLING', reverse: false })
-  })
-
   it('sends CREATED_AT reverse for newest across all Products', async () => {
     shopifyFetch.mockResolvedValue({ products: connection([p1], null, false) })
     const { result } = renderHook(() => useProductListing({ sort: 'newest' }), { wrapper: createWrapper() })

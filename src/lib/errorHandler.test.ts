@@ -1,7 +1,7 @@
 // Error handler unit tests
 // Tests the centralized error handling system including useErrorHandler, isServiceError, and getErrorCategory
 
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { StorefrontError } from './shopify'
 import { useErrorHandler, isServiceError, getErrorCategory, handleSyncError } from './errorHandler'
@@ -117,19 +117,12 @@ describe('handleSyncError', () => {
     expect(handleSyncError(undefined)).toBeNull()
   })
 
-  it('returns display for StorefrontError', () => {
-    const error = new StorefrontError('Not found', 'not_found')
+  it('names the product from the error message in a not_found display', () => {
+    const error = new StorefrontError('Lookup failed for product: aria-pendant, status 404', 'not_found')
     const result = handleSyncError(error)
-    
-    expect(result).not.toBeNull()
-    expect(result!.title).toBe('Content Not Found')
-  })
 
-  it('returns display for generic Error', () => {
-    const error = new Error('Unexpected error')
-    const result = handleSyncError(error)
-    
-    expect(result).not.toBeNull()
-    expect(result!.title).toBe('Something Went Wrong')
+    expect(result!.message).toBe(
+      'The product "aria-pendant" you\'re looking for does not exist or has been removed.'
+    )
   })
 })

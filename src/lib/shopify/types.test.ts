@@ -16,37 +16,21 @@ describe('flattenEdges', () => {
       { id: '2', name: 'B' },
     ])
   })
-
-  it('returns empty array for empty edges', () => {
-    const connection = { edges: [] }
-    expect(flattenEdges(connection)).toEqual([])
-  })
 })
 
 describe('formatMoney', () => {
-  it('formats CAD currency correctly', () => {
+  it('formats CAD with the plain dollar sign', () => {
     const money: ShopifyMoney = { amount: '89.00', currencyCode: 'CAD' }
-    const result = formatMoney(money)
-    // Intl may render as "CA$89.00" or "$89.00" depending on locale
-    expect(result).toContain('89.00')
+    expect(formatMoney(money)).toBe('$89.00')
   })
 
-  it('formats USD currency', () => {
-    const money: ShopifyMoney = { amount: '125.50', currencyCode: 'USD' }
-    const result = formatMoney(money)
-    expect(result).toContain('125.50')
+  it('marks USD as US dollars', () => {
+    const money: ShopifyMoney = { amount: '125.5', currencyCode: 'USD' }
+    expect(formatMoney(money)).toBe('US$125.50')
   })
 
-  it('formats zero amount', () => {
-    const money: ShopifyMoney = { amount: '0.00', currencyCode: 'CAD' }
-    const result = formatMoney(money)
-    expect(result).toContain('0.00')
-  })
-
-  it('handles large amounts with commas', () => {
+  it('groups thousands with a comma', () => {
     const money: ShopifyMoney = { amount: '1250.00', currencyCode: 'CAD' }
-    const result = formatMoney(money)
-    // Should contain 1,250.00 or 1250.00 depending on locale
-    expect(result).toMatch(/1,?250\.00/)
+    expect(formatMoney(money)).toBe('$1,250.00')
   })
 })

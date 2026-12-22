@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { renderWithProviders, userEvent } from '@/test/utils'
 
 vi.mock('@/lib/shopify/client', () => ({
@@ -22,10 +22,11 @@ afterEach(() => {
 // ── Phase 1b: CartPage renders ────────────────────────────────────────────────
 
 describe('CartPage', () => {
-  it('renders with Your Bag heading', () => {
+  it('shows the empty-bag message and no checkout with an empty cart', () => {
     renderWithProviders(<CartPage />, { initialEntries: ['/cart'] })
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Your Bag' })).toBeInTheDocument()
+    expect(screen.getByText('Your bag is empty.')).toBeInTheDocument()
+    expect(screen.queryByText('Proceed to checkout')).not.toBeInTheDocument()
   })
 })
 
@@ -46,7 +47,14 @@ describe('ContactPage Book a Styling', () => {
 
     renderWithProviders(<ContactPage />, { initialEntries: ['/contact'] })
 
-    expect(screen.queryByText('Book your appointment')).not.toBeInTheDocument()
+    // The Email line under "Get in touch" is a mailto link on purpose; the styling section must not fall back to one.
+    const styling = screen.getByRole('region', { name: 'Virtual styling' })
+    expect(within(styling).queryByRole('button', { name: /book/i })).not.toBeInTheDocument()
+    expect(within(styling).queryByLabelText('Message')).not.toBeInTheDocument()
+    const mailtoLinks = within(styling)
+      .queryAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('mailto:'))
+    expect(mailtoLinks).toEqual([])
   })
 
   it('reveals the styling form from the button', async () => {

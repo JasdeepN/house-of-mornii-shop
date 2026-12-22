@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, userEvent } from '@/test/utils'
 import { Header } from './Header'
 
 vi.mock('@/lib/shopify/client', () => ({
@@ -8,29 +8,36 @@ vi.mock('@/lib/shopify/client', () => ({
   shopifyFetch: vi.fn(),
 }))
 
+// Keep the real CartProvider (renderWithProviders uses it) but control the Bag count and spy on openCart
+const openCart = vi.fn()
+let cartItemCount = 0
+vi.mock('@/context/CartContext', async () => {
+  const actual = await vi.importActual<typeof import('@/context/CartContext')>('@/context/CartContext')
+  return {
+    ...actual,
+    useCart: () => ({ ...actual.useCart(), itemCount: cartItemCount, openCart }),
+  }
+})
+
 // Mock useIsMobile to return false (desktop) by default
 vi.mock('@/hooks/use-mobile', () => ({
   useIsMobile: () => false,
 }))
 
 describe('Header', () => {
+  beforeEach(() => {
+    cartItemCount = 0
+    openCart.mockReset()
+  })
+
   it('shows the announcement strip on every page, with the header itself', () => {
     renderWithProviders(<Header />)
     expect(screen.getByText(/Prices in CAD/)).toBeInTheDocument()
   })
 
-  it('renders nav links', () => {
-    renderWithProviders(<Header />)
-
-    expect(screen.getByText('Shop')).toBeInTheDocument()
-    expect(screen.getByText('Collections')).toBeInTheDocument()
-    expect(screen.getByText('About')).toBeInTheDocument()
-    expect(screen.getByText('Contact')).toBeInTheDocument()
-  })
-
   it('renders BOOK A STYLING link', () => {
     renderWithProviders(<Header />)
-    expect(screen.getByText('Book a styling')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Book a styling' })).toHaveAttribute('href', '/contact#styling')
   })
 
   it('nav links point to correct routes', () => {
@@ -54,10 +61,13 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: /switch to (light|dark) mode/i })).not.toBeInTheDocument()
   })
 
-  it('shows bag icon', () => {
+  it('shows bag icon', async () => {
+    cartItemCount = 1
+    const user = userEvent.setup()
     renderWithProviders(<Header />)
-    // The bag button should be present (check for any button that isn't a nav link)
-    const buttons = screen.getAllByRole('button')
-    expect(buttons.length).toBeGreaterThan(0)
+
+    const bag = screen.getByRole('button', { name: 'Bag, 1 item' })
+    await user.click(bag)
+    expect(openCart).toHaveBeenCalledTimes(1)
   })
 })

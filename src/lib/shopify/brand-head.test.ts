@@ -10,7 +10,11 @@ const html = `<html><head>
 const img = (url: string) => ({ url, alt: '', width: null, height: null })
 const empty: ShopBrand = { logo: null, squareLogo: null, coverImage: null }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 describe('injectBrandIntoHtml', () => {
   it('sets the sharing image and adds the icons', () => {
@@ -38,27 +42,31 @@ describe('shopifyBrandPlugin', () => {
     return t(html)
   }
 
-  it('does nothing under Vitest', async () => {
+  // The plugin skips itself under Vitest; clear that flag so the build path runs.
+  function stubBuildEnv(domain: string, token: string) {
+    vi.stubEnv('VITEST', '')
+    vi.stubEnv('VITE_SHOPIFY_STORE_DOMAIN', domain)
+    vi.stubEnv('VITE_SHOPIFY_STOREFRONT_TOKEN', token)
+  }
+
+  it('keeps the defaults, makes no request and warns for the placeholder store domain', async () => {
+    stubBuildEnv('your-store.myshopify.com', 'tok')
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
     expect(await run(shopifyBrandPlugin())).toBe(html)
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Shopify credentials missing'))
   })
 
   it('keeps the defaults and warns when the fetch fails', async () => {
-    const vitest = process.env.VITEST
-    delete process.env.VITEST
-    process.env.VITE_SHOPIFY_STORE_DOMAIN = 'shop.example'
-    process.env.VITE_SHOPIFY_STOREFRONT_TOKEN = 'tok'
+    stubBuildEnv('shop.example', 'tok')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    try {
-      expect(await run(shopifyBrandPlugin())).toBe(html)
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Could not read Brand settings'))
-    } finally {
-      process.env.VITEST = vitest
-      warn.mockRestore()
-    }
+
+    expect(await run(shopifyBrandPlugin())).toBe(html)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Could not read Brand settings'))
   })
 })
 

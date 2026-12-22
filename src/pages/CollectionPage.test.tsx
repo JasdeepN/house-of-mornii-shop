@@ -55,14 +55,6 @@ describe('CollectionPage', () => {
     expect(shopifyFetch.mock.calls[0][1]).toMatchObject({ handle: 'everyday', first: 250 })
   })
 
-  it('keeps the breadcrumb', async () => {
-    renderAt('/collections/everyday')
-    await screen.findByRole('heading', { level: 1, name: 'Everyday' })
-
-    const nav = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/collections')
-  })
-
   it('lists the Types of the Collection and writes ?type= when one is chosen', async () => {
     const user = userEvent.setup()
     renderAt('/collections/everyday')

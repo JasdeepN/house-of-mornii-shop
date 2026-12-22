@@ -11,7 +11,7 @@ vi.mock('./client', () => ({
 }))
 
 const { useShopBrand } = await import('./brand')
-const { toShopBrand, BRAND_QUERY } = await import('./brand-query')
+const { toShopBrand } = await import('./brand-query')
 
 let queryClient: QueryClient
 function wrapper({ children }: { children: ReactNode }) {
@@ -43,12 +43,6 @@ describe('toShopBrand', () => {
     expect(toShopBrand({ shop: { brand: null } })).toEqual({ logo: null, squareLogo: null, coverImage: null })
     expect(toShopBrand(undefined)).toEqual({ logo: null, squareLogo: null, coverImage: null })
   })
-
-  it('queries shop.brand', () => {
-    expect(BRAND_QUERY).toContain('brand')
-    expect(BRAND_QUERY).toContain('squareLogo')
-    expect(BRAND_QUERY).toContain('coverImage')
-  })
 })
 
 describe('useShopBrand', () => {
@@ -63,7 +57,8 @@ describe('useShopBrand', () => {
   it('stays null when the request fails', async () => {
     shopifyFetch.mockRejectedValue(new Error('boom'))
     const { result } = renderHook(() => useShopBrand(), { wrapper })
-    await new Promise((r) => setTimeout(r, 50))
+    await waitFor(() => expect(queryClient.getQueryState(['shop-brand'])?.status).toBe('error'))
+    expect(shopifyFetch).toHaveBeenCalledTimes(1)
     expect(result.current).toEqual({ logo: null, squareLogo: null, coverImage: null })
   })
 })

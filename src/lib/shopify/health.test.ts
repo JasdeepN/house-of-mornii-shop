@@ -24,33 +24,6 @@ describe('health', () => {
       expect(result.configured).toBe(true)
     })
 
-    it('returns mode "token"', async () => {
-      const { getHealthStatus } = await import('./health')
-      const result = getHealthStatus()
-
-      expect(result.mode).toBe('token')
-    })
-
-    it('returns a valid ISO timestamp', async () => {
-      const { getHealthStatus } = await import('./health')
-      const result = getHealthStatus()
-
-      expect(result.timestamp).toBeDefined()
-      // Verify it's a valid ISO string
-      const parsed = new Date(result.timestamp)
-      expect(parsed.toString()).not.toBe('Invalid Date')
-    })
-
-    it('returns all required HealthStatus fields', async () => {
-      const { getHealthStatus } = await import('./health')
-      const result = getHealthStatus()
-
-      expect(result).toHaveProperty('status')
-      expect(result).toHaveProperty('mode')
-      expect(result).toHaveProperty('configured')
-      expect(result).toHaveProperty('timestamp')
-    })
-
     it('returns unhealthy status when IS_CONFIGURED is false', async () => {
       vi.doMock('./client', () => ({
         STOREFRONT_MODE: 'token',

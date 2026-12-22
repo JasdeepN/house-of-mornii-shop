@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders, userEvent } from '@/test/utils'
 import { CartFlyout } from './CartFlyout'
 import { useCart } from '@/context/CartContext'
 import { getFixtureProducts } from '@/test/fixtures/shopify-fixtures'
 import type { ShopifyProductVariant } from '@/lib/shopify/types'
+import { CART_LINES_UPDATE_MUTATION } from '@/lib/shopify'
 
 const shopifyFetch = vi.fn()
 
@@ -87,16 +88,12 @@ function PopulatedCartWrapper() {
 describe('CartFlyout', () => {
   beforeEach(() => {
     vi.useRealTimers()
+    shopifyFetch.mockReset()
+    localStorage.clear()
   })
 
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  it('renders without crashing', () => {
-    renderWithProviders(<CartFlyout />)
-    // The Sheet is closed by default — the title may be in the DOM but hidden
-    // Just verify no errors during render
   })
 
   it('shows empty state text when cart is open and empty', async () => {
@@ -142,21 +139,32 @@ describe('CartFlyout', () => {
   })
 
   it('accumulates rapid quantity clicks before sending one update', async () => {
-    // Use synchronous clicks and verify the debounce behavior
     renderWithProviders(<PopulatedCartWrapper />)
     const user = userEvent.setup()
 
     await user.click(screen.getByText('Open with item'))
-    
-    // Wait for cart items to appear
     const increaseButton = await screen.findByRole('button', { name: /increase quantity for aria pendant/i })
+    await waitFor(() => expect(increaseButton).toBeEnabled())
+    shopifyFetch.mockClear()
 
-    // Click increase button 3 times rapidly (synchronous)
-    increaseButton.click()
-    increaseButton.click()
-    increaseButton.click()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fireEvent.click(increaseButton)
+    fireEvent.click(increaseButton)
+    fireEvent.click(increaseButton)
 
-    // Quantity display should still show 1 because debounce hasn't fired yet
-    expect(screen.getByRole('status')).toHaveTextContent('1')
-  }, 10000)
+    // CartFlyout waits 300ms after the last click before sending the update
+    await act(async () => {
+      vi.advanceTimersByTime(299)
+    })
+    expect(shopifyFetch).not.toHaveBeenCalled()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(shopifyFetch).toHaveBeenCalledTimes(1)
+    expect(shopifyFetch).toHaveBeenCalledWith(CART_LINES_UPDATE_MUTATION, {
+      cartId: 'gid://shopify/Cart/test-cart',
+      lines: [{ id: 'line-1', quantity: 4 }],
+    })
+  })
 })

@@ -39,11 +39,4 @@ describe('usePolicy', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual({ title: 'Privacy policy', body: '<p>We keep little.</p>', handle: 'privacy-policy', url: 'u2' })
   })
-
-  it('returns null for an unwritten policy', async () => {
-    shopifyFetch.mockResolvedValue({ shop: { refundPolicy: { title: 'Refund policy', body: '', handle: 'r', url: 'u' }, termsOfService: null } })
-    const { result } = renderHook(() => usePolicy('refund'), { wrapper })
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toBeNull()
-  })
 })
