@@ -20,7 +20,7 @@ describe('cardPhotoSrcSet', () => {
     const entries = cardPhotoSrcSet(photo).split(', ')
     expect(entries).toHaveLength(CARD_PHOTO_WIDTHS.length)
     expect(entries[0]).toBe(`${cardPhotoUrl(photo, 320)} 320w`)
-    expect(entries.at(-1)).toBe(`${cardPhotoUrl(photo, 1000)} 1000w`)
+    expect(entries[entries.length - 1]).toBe(`${cardPhotoUrl(photo, 1000)} 1000w`)
   })
 })
 
