@@ -6,16 +6,25 @@ import type { ProductSummary } from '@/lib/shopify'
 import { formatDisplayPrice } from '@/lib/shopify'
 import { useCart } from '@/context/CartContext'
 import { trackAddToCart } from '@/lib/analytics'
-import { luxuryEase, viewportOnce } from '@/lib/animations'
+import { luxuryEase } from '@/lib/animations'
 import { QuickAddDialog } from '@/components/QuickAddDialog'
 import { PriceTag } from '@/components/PriceTag'
+import {
+  CARD_PHOTO_SIZES,
+  EAGER_CARD_COUNT,
+  canHover,
+  cardPhotoSrcSet,
+  cardPhotoUrl,
+  cardRevealDelay,
+} from '@/components/product-card-photo'
 
 interface ProductCardProps {
   product: ProductSummary
   index?: number
 }
 
-const sized = (url: string) => `${url}${url.includes('?') ? '&' : '?'}width=600`
+// Reveal as the card is about to scroll in (200px early), so it is fading in, not missing, when it arrives.
+const cardViewport = { once: true, margin: '0px 0px 200px 0px' } as const
 
 const badgeClass =
   'absolute top-3 left-3 z-[2] rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.08em]'
@@ -41,10 +50,13 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
   const { addToCart, openCart } = useCart()
   const location = useLocation()
   const [pickerOpen, setPickerOpen] = useState(false)
+  // The second photo only shows on hover, so phones and tablets never download it.
+  const [hoverable] = useState(canHover)
 
   const { price, quickAdd } = product
   const first = product.images[0] ?? product.featuredImage
-  const second = product.images[1]
+  const second = hoverable ? product.images[1] : undefined
+  const eager = index < EAGER_CARD_COUNT
   const soldOut = !product.availableForSale || quickAdd.kind === 'sold-out'
   const onRequest = quickAdd.kind === 'on-request'
   const cannotAdd = soldOut || onRequest
@@ -71,8 +83,8 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
     <motion.div
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={viewportOnce}
-      transition={{ duration: 0.6, ease: luxuryEase, delay: index * 0.12 }}
+      viewport={cardViewport}
+      transition={{ duration: 0.6, ease: luxuryEase, delay: cardRevealDelay(index) }}
     >
       <div
         className="group relative rounded-[18px] bg-card p-1.5 pb-3.5 text-foreground shadow-[0_1px_2px_oklch(0.3_0.04_200/0.06),0_10px_30px_-12px_oklch(0.3_0.04_200/0.18)] transition-[transform,box-shadow] duration-300 hover:-translate-y-[3px] hover:shadow-[0_2px_4px_oklch(0.3_0.04_200/0.08),0_18px_40px_-14px_oklch(0.3_0.04_200/0.26)] focus-within:-translate-y-[3px] min-[761px]:rounded-[22px] min-[761px]:p-2.5 min-[761px]:pb-[18px]"
@@ -82,19 +94,31 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
             {first ? (
               <>
                 <img
-                  src={sized(first.url)}
+                  src={cardPhotoUrl(first.url, 640)}
+                  srcSet={cardPhotoSrcSet(first.url)}
+                  sizes={CARD_PHOTO_SIZES}
+                  width={640}
+                  height={640}
                   alt=""
                   data-photo=""
                   className="block h-full w-full object-cover"
-                  loading="lazy"
+                  loading={eager ? 'eager' : 'lazy'}
+                  fetchPriority={eager ? 'high' : 'auto'}
+                  decoding="async"
                 />
                 {second && (
                   <img
-                    src={sized(second.url)}
+                    src={cardPhotoUrl(second.url, 640)}
+                    srcSet={cardPhotoSrcSet(second.url)}
+                    sizes={CARD_PHOTO_SIZES}
+                    width={640}
+                    height={640}
                     alt=""
                     data-photo=""
                     className="absolute inset-0 block h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                     loading="lazy"
+                    fetchPriority="low"
+                    decoding="async"
                   />
                 )}
               </>

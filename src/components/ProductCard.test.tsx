@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithRouter, userEvent } from '@/test/utils'
 import { ProductCard } from './ProductCard'
@@ -126,5 +126,59 @@ describe('ProductCard', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(addToCart).not.toHaveBeenCalled()
+  })
+
+  describe('photos', () => {
+    const photo = (name: string) => ({
+      url: `https://cdn.shopify.com/s/files/1/${name}.jpg?v=1`,
+      altText: null,
+      width: 3000,
+      height: 4000,
+    })
+    const twoPhotos = () => ({
+      ...fixtureProductWithPrices('aria-pendant', { min: '89.00' }),
+      images: [photo('front'), photo('worn')],
+    })
+    const photos = () => Array.from(document.querySelectorAll<HTMLImageElement>('img[data-photo]'))
+    const realMatchMedia = window.matchMedia
+
+    afterEach(() => {
+      window.matchMedia = realMatchMedia
+    })
+
+    function hoverDevice(hover: boolean) {
+      window.matchMedia = ((query: string) => ({
+        ...realMatchMedia(query),
+        matches: hover && query.includes('hover: hover'),
+      })) as typeof window.matchMedia
+    }
+
+    it('asks for square, sized copies the browser can choose from', () => {
+      renderWithRouter(<ProductCard product={twoPhotos()} index={5} />)
+      const [front] = photos()
+      expect(front.getAttribute('src')).toContain('width=640&height=640&crop=center')
+      expect(front.getAttribute('srcset')).toContain('320w')
+      expect(front.getAttribute('sizes')).toBeTruthy()
+      expect(front.getAttribute('loading')).toBe('lazy')
+    })
+
+    it('loads the first row at once', () => {
+      renderWithRouter(<ProductCard product={twoPhotos()} index={0} />)
+      expect(photos()[0].getAttribute('loading')).toBe('eager')
+    })
+
+    it('skips the hover photo on a device that cannot hover', () => {
+      hoverDevice(false)
+      renderWithRouter(<ProductCard product={twoPhotos()} />)
+      expect(photos()).toHaveLength(1)
+    })
+
+    it('keeps the hover photo, loaded lazily, where a mouse can hover', () => {
+      hoverDevice(true)
+      renderWithRouter(<ProductCard product={twoPhotos()} />)
+      const all = photos()
+      expect(all).toHaveLength(2)
+      expect(all[1].getAttribute('loading')).toBe('lazy')
+    })
   })
 })
