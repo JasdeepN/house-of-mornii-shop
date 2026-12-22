@@ -254,3 +254,29 @@ describe('getNewsletterConfig().enabled', () => {
     expect(getNewsletterConfig().enabled).toBe(true)
   })
 })
+
+describe('getEnquiryConfig', () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('turns the enquiry form off when there is no Turnstile site key', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '   ')
+    const { getEnquiryConfig } = await import('./siteConfig')
+    expect(getEnquiryConfig()).toMatchObject({ enabled: false, turnstileSiteKey: '' })
+  })
+
+  it('turns it on with a key and posts to the enquiry Worker', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '0x4AAAAAAA-site-key')
+    const { getEnquiryConfig } = await import('./siteConfig')
+    expect(getEnquiryConfig()).toMatchObject({
+      enabled: true,
+      turnstileSiteKey: '0x4AAAAAAA-site-key',
+      endpoint: '/api/enquiry',
+    })
+  })
+})

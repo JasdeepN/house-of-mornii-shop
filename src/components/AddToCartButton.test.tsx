@@ -88,4 +88,25 @@ describe('AddToCartButton', () => {
     expect(screen.getByTestId('add-to-cart')).toHaveTextContent(/add to bag/i)
     expect(trackAddToCart).not.toHaveBeenCalled()
   })
+
+  it('shows a disabled SOLD OUT button that cannot add to the bag', async () => {
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <AddToCartButton
+        variantId="gid://shopify/ProductVariant/1"
+        availableForSale={false}
+        productTitle="Aria Pendant"
+        productPrice="89.00"
+        currencyCode="CAD"
+      />,
+    )
+
+    const button = screen.getByRole('button', { name: 'SOLD OUT' })
+    expect(button).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /add/i })).not.toBeInTheDocument()
+    await user.click(button)
+    expect(addToCart).not.toHaveBeenCalled()
+    expect(trackAddToCart).not.toHaveBeenCalled()
+  })
 })

@@ -229,3 +229,49 @@ describe('useRelatedProducts', () => {
     expect(shopifyFetch).not.toHaveBeenCalled()
   })
 })
+
+describe('test items stay out of listings', () => {
+  const testProduct: ShopifyProduct = { ...p4, id: 'gid://shopify/Product/e2e', handle: 'test-one-variant', tags: [...(p4.tags ?? []), 'hom-e2e'] }
+
+  beforeEach(() => {
+    localStorage.removeItem('hom-show-test-items')
+  })
+
+  it('leaves hom-e2e Products out of the Shop listing', async () => {
+    shopifyFetch.mockResolvedValue({ products: connection([p1, testProduct, p2], null, false) })
+    const { result } = renderHook(() => useProductListing({ all: true }), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.products.map((p) => p.id)).toEqual([p1.id, p2.id])
+  })
+
+  it('shows them when the e2e switch is on', async () => {
+    localStorage.setItem('hom-show-test-items', '1')
+    shopifyFetch.mockResolvedValue({ products: connection([p1, testProduct], null, false) })
+    const { result } = renderHook(() => useProductListing({ all: true }), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.products.map((p) => p.id)).toEqual([p1.id, testProduct.id])
+  })
+
+  it("leaves Shopify's Home page and test Collections out of the Collection list", async () => {
+    const real = getFixtureCollections()
+    const extra = [
+      { ...real[0], id: 'gid://shopify/Collection/fp', handle: 'frontpage', title: 'Home page' },
+      { ...real[0], id: 'gid://shopify/Collection/t', handle: 'test-colleciton', title: 'Test Colleciton' },
+    ]
+    shopifyFetch.mockResolvedValue({ collections: { edges: [...real, ...extra].map((node) => ({ node })) } })
+    const { result } = renderHook(() => useCollections(), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data!.map((c) => c.handle)).toEqual(real.map((c) => c.handle))
+  })
+
+  it('treats a hidden test Collection page as not found', async () => {
+    const base = getFixtureCollections()[0]
+    shopifyFetch.mockResolvedValue({
+      collection: { ...base, handle: 'test-colleciton', title: 'Test Colleciton', products: connection([p1], null, false) },
+    })
+    const { result } = renderHook(() => useProductListing({ collection: 'test-colleciton' }), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.notFound).toBe(true)
+    expect(result.current.products).toEqual([])
+  })
+})

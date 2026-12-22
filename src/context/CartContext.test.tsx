@@ -5,11 +5,14 @@ import { MemoryRouter } from 'react-router-dom'
 import { CartProvider, useCart } from './CartContext'
 import type { ReactNode } from 'react'
 import { getFixtureProducts } from '@/test/fixtures/shopify-fixtures'
+import { toast } from 'sonner'
+import { waitFor } from '@testing-library/react'
 import {
   CART_CREATE_MUTATION,
   CART_LINES_ADD_MUTATION,
   CART_LINES_UPDATE_MUTATION,
   CART_LINES_REMOVE_MUTATION,
+  CART_QUERY,
   type ShopifyCart,
   type ShopifyCartLine,
 } from '@/lib/shopify'
@@ -301,5 +304,49 @@ describe('Cart and sign-in', () => {
     for (const call of shopifyFetch.mock.calls) {
       expect(String(call[0])).not.toContain('cartBuyerIdentityUpdate')
     }
+  })
+})
+
+describe('Restoring the saved bag on load', () => {
+  const savedId = 'gid://shopify/Cart/saved'
+
+  beforeEach(() => {
+    shopifyFetch.mockReset()
+    localStorage.clear()
+    localStorage.setItem(CART_ID_KEY, savedId)
+  })
+
+  it('loads the saved bag by its id', async () => {
+    const variantId = getFixtureProducts()[0].variants.edges[0].node.id
+    const saved = { ...makeCart([makeLine(variantId, 2)]), id: savedId }
+    shopifyFetch.mockResolvedValue({ cart: saved })
+    const { result } = renderHook(() => useCart(), { wrapper: createWrapper() })
+
+    await waitFor(() => expect(result.current.cart).not.toBeNull())
+    expect(shopifyFetch).toHaveBeenCalledWith(CART_QUERY, { cartId: savedId })
+    expect(result.current.itemCount).toBe(2)
+    expect(localStorage.getItem(CART_ID_KEY)).toBe(savedId)
+  })
+
+  it('forgets a saved bag that Shopify no longer has, so the next add starts a new one', async () => {
+    shopifyFetch.mockResolvedValue({ cart: null })
+    const { result } = renderHook(() => useCart(), { wrapper: createWrapper() })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(shopifyFetch).toHaveBeenCalledWith(CART_QUERY, { cartId: savedId })
+    expect(localStorage.getItem(CART_ID_KEY)).toBeNull()
+    expect(result.current.cart).toBeNull()
+  })
+
+  it('forgets the saved bag and tells the Shopper when loading it fails', async () => {
+    const toastError = vi.spyOn(toast, 'error').mockImplementation(() => 'id')
+    shopifyFetch.mockRejectedValue(new Error('Network request failed'))
+    const { result } = renderHook(() => useCart(), { wrapper: createWrapper() })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(localStorage.getItem(CART_ID_KEY)).toBeNull()
+    expect(result.current.cart).toBeNull()
+    expect(toastError).toHaveBeenCalledWith('Failed to load your bag. Please refresh the page.')
+    toastError.mockRestore()
   })
 })

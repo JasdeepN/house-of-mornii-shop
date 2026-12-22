@@ -123,6 +123,8 @@ describe('shopifyFetch', () => {
     expect(err).toBeInstanceOf(StorefrontError)
     expect(err.category).toBe('query_error')
     expect(err.message).toContain('Internal server error')
+    // A GraphQL error is the query's fault, so it is not retried
+    expect(mockRequest).toHaveBeenCalledTimes(1)
   })
 
   it('retries on network error (TypeError)', async () => {
