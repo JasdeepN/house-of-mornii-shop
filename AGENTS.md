@@ -67,6 +67,7 @@ v1.0 ships light only: `useTheme` always returns light and ignores stored prefer
 - Panels use `panelClass`; `OrnamentalBorder` and `BaroqueCard` were removed with the v1 design.
 - Motion: reveals use `duration` 0.6-0.9; stagger list items about 0.12-0.2s.
 - Decorative images use `alt=""`.
+- Plain text shows an arrow pointer, no caret and no selection on click (`body` in `src/index.scss`); inputs, textareas, selects and editable areas get their caret and selection back (`e2e/read-only/plain-text.spec.ts`). Don't add `select-text` or `cursor-text` to plain text.
 - Launch rules (enforced by `e2e/read-only/launch-checks.spec.ts`; every change keeps them):
   - No sideways scroll at 320-1440px: long words and links wrap.
   - Touch targets are at least 44x44px at 768px and below.
