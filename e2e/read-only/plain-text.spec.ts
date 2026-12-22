@@ -28,13 +28,10 @@ test.describe('Plain text', () => {
 
   test('the search field keeps its caret and text selection', async ({ page }) => {
     await page.goto('/')
-    // cmdk labels the field through its own aria-labelledby, so find it by id.
-    const field = page.locator('#search-input')
-    // The dev store banner loads late and moves the header down, so a first click can miss.
-    await expect(async () => {
-      await page.getByRole('button', { name: /Search products/ }).filter({ visible: true }).first().click()
-      await expect(field).toBeVisible({ timeout: 2_000 })
-    }).toPass({ timeout: 20_000 })
+    await page.getByRole('button', { name: /Search products/ }).filter({ visible: true }).first().click()
+    // cmdk replaces the field's own id and label, so find it by cmdk's attribute.
+    const field = page.locator('[cmdk-input]')
+    await expect(field).toBeVisible()
     const s = await style(field)
     expect(s.caret).not.toBe('rgba(0, 0, 0, 0)')
     expect(s.select).not.toBe('none')
