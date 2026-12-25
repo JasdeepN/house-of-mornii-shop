@@ -25,6 +25,8 @@ Welcome to the House of Mornii Shop application documentation. This documentatio
 | [17 - Enquiries](./17-enquiries.md) | Enquiry form and Worker: checks, email, Email Routing and Turnstile setup, secrets, testing delivery |
 | [18 - System Diagrams](./18-system-diagrams.md) | Context, containers, data flows, where data lives, delivery pipeline, environments (Mermaid) |
 | [19 - Roadmap](./19-roadmap.md) | Open items: before launch, soon after, and after full functionality (automated reports) |
+| [20 - HTTP API Reference](./20-http-api.md) | Every `/api/*` endpoint and scheduled job: Worker, request, responses, config names |
+| [21 - Checking Things by Hand](./21-checking-by-hand.md) | curl checks with good answers, logs, deploy and rollback per Worker |
 
 ## Documentation Structure
 

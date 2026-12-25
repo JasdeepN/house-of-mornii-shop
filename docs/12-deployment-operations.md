@@ -167,6 +167,8 @@ The preview URL is posted as a Deployment check in the GitHub PR. Preview deploy
 
 ## Rollback
 
+> The site now deploys as the Workers `dev-hom` and `prod-hom`, not Cloudflare Pages. For current rollback steps see [21 - Checking Things by Hand](21-checking-by-hand.md#rollback).
+
 ### Via Cloudflare Dashboard (Fastest)
 
 1. Go to **Cloudflare Dashboard → Workers & Pages → house-of-mornii → Deployments**
