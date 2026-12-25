@@ -61,8 +61,18 @@ list) shows each delivery and its response code.
 Each Worker rolls back on its own, and none of these touch Shopify data.
 
 - **Site**: Workers & Pages → `dev-hom` or `prod-hom` → Deployments →
-  Rollback, or `npx wrangler rollback <version id> -c wrangler.site.production.jsonc`
-  (`npx wrangler deployments list -c …` shows the ids).
+  Rollback. From the command line, use the config of the site you mean,
+  because the config decides which Worker is rolled back:
+
+  ```bash
+  # dev-hom
+  npx wrangler deployments list -c wrangler.site.dev.jsonc
+  npx wrangler rollback <version id> -c wrangler.site.dev.jsonc
+
+  # prod-hom
+  npx wrangler deployments list -c wrangler.site.production.jsonc
+  npx wrangler rollback <version id> -c wrangler.site.production.jsonc
+  ```
 - **An API Worker**: the same, with its own config and `--env`, for example
   `npx wrangler deployments list -c wrangler.enquiry.toml --env production`.
 - **Code in git**: revert on `dev`, let it deploy and test, then merge to `main`.
